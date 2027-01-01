@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>NAVIAN CUBE WORLD - ナビアン・キューブワールド</title>
+  <link rel="icon" href="assets/navian/wind.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js",
+      "three/addons/": "./vendor/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Title Overlay (over live 3D floating islands) -->
+    <div id="screen-title" class="overlay-screen active">
+      <div class="title-card">
+        <div class="title-navians" id="title-navians">
+          <img data-navian-portrait="wind" alt="かぜのナビアン" class="title-mascot m1">
+          <img data-navian-portrait="leaf" alt="みどりのナビアン" class="title-mascot m2">
+          <img data-navian-portrait="light" alt="ひかりのナビアン" class="title-mascot m3">
+          <img data-navian-portrait="water" alt="みずのナビアン" class="title-mascot m4">
+          <img data-navian-portrait="fire" alt="ほのおのナビアン" class="title-mascot m5">
+          <img data-navian-portrait="dark" alt="やみのナビアン" class="title-mascot m6">
+        </div>
+        <div class="title-en">NAVIAN CUBE WORLD</div>
+        <h1 class="title-jp">ナビアン・キューブワールド</h1>
+        <p class="title-sub">みて・かんがえて・くみたてる 3Dキューブのぼうけん！</p>
+        <button id="btn-start" class="btn-primary btn-start-cta" data-gate="loading" disabled>
+          じゅんびちゅう…
+        </button>
+      </div>
+    </div>
+
+    <!-- World Map HUD -->
+    <div id="screen-world" class="overlay-screen">
+      <header class="hud-top">
+        <div class="hud-brand">
+          <span class="brand-badge">CUBE WORLD</span>
+          <span id="world-stars" class="stat-pill">★ 0</span>
+          <span id="world-progress" class="stat-pill">復元 0%</span>
+          <span id="world-title-pill" class="stat-pill title-badge-pill hidden">🎖️ ぼうけんしゃ</span>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-open-stamps" class="btn-hud btn-stamp">
+            💮 スタンプてちょう
+            <span id="stamp-new-badge" class="hud-notif-badge hidden">0</span>
+          </button>
+          <button id="btn-open-dex" class="btn-hud">📖 ずかん</button>
+          <button id="btn-open-gallery" class="btn-hud btn-accent">🧱 ギャラリー</button>
+          <button id="btn-open-record" class="btn-hud">📊 きろく</button>
+          <button id="btn-mute-world" class="btn-hud btn-icon" aria-label="おんりょう">🔊</button>
+          <button id="btn-open-settings" class="btn-hud btn-icon" aria-label="せってい">⚙️</button>
+        </div>
+      </header>
+
+      <div id="world-restore-banner" class="world-restore-banner hidden" aria-live="polite">
+        <img id="world-restore-avatar" src="assets/navian/fire.png" alt="ナビアン" class="world-restore-avatar">
+        <div class="world-restore-text">
+          <div id="world-restore-headline" class="world-restore-headline"></div>
+          <div id="world-restore-cheer" class="world-restore-cheer"></div>
+        </div>
+      </div>
+
+      <div class="world-tip-banner" id="world-tip">
+        ✨ うかぶ島をタップして ぼうけん＆じゆう建築しよう！
+      </div>
+
+      <footer class="world-island-bar" id="world-island-bar"></footer>
+    </div>
+
+    <!-- Island Mission Select Modal -->
+    <div id="modal-island" class="modal-backdrop">
+      <div class="modal-card island-modal-card">
+        <div class="modal-header">
+          <div class="island-modal-title-wrap">
+            <img id="island-modal-navian" src="assets/navian/fire.png" alt="ナビアン" class="island-modal-avatar">
+            <div>
+              <div id="island-modal-attr" class="island-attr-tag">火の島</div>
+              <h2 id="island-modal-name">ほのおの島</h2>
+            </div>
+          </div>
+          <button id="btn-close-island" class="btn-close" aria-label="とじる">✕</button>
+        </div>
+        <p id="island-modal-desc" class="island-modal-desc"></p>
+        <div class="restoration-bar-wrap">
+          <div class="restoration-bar-label">
+            <span>島の復元率</span>
+            <strong id="island-modal-pct">0%</strong>
+          </div>
+          <div class="restoration-track">
+            <div id="island-modal-fill" class="restoration-fill" style="width: 0%"></div>
+          </div>
+          <div id="island-modal-stage" class="restoration-stage-text"></div>
+        </div>
+        <div class="mission-list" id="island-mission-list"></div>
+      </div>
+    </div>
+
+    <!-- Play Screen HUD (Tablet Landscape Primary, Responsive Portrait) -->
+    <div id="screen-play" class="overlay-screen">
+      <div class="play-layout">
+        <!-- Left/Main 3D Stage Column -->
+        <div class="play-stage-col">
+          <div class="play-top-bar">
+            <div class="play-top-left">
+              <button id="btn-play-back" class="btn-hud">← もどる</button>
+              <div class="play-title-group">
+                <span id="play-island-badge" class="play-island-badge">ほのおの島</span>
+                <span id="play-mission-title" class="play-mission-title">キューブカウント</span>
+              </div>
+            </div>
+            <div class="play-top-right">
+              <select id="play-level-select" class="level-select" aria-label="レベル"></select>
+              <span id="play-streak" class="stat-pill">★ 0</span>
+              <button id="btn-hint" class="btn-hud btn-hint">💡 ヒント</button>
+              <button id="btn-mute-play" class="btn-hud btn-icon" aria-label="おんりょう">🔊</button>
+            </div>
+          </div>
+
+          <div class="play-viewport-spacer" id="play-viewport-spacer">
+            <div id="play-floating-badge" class="floating-badge hidden"></div>
+            <div id="play-navian-cheer" class="play-navian-cheer hidden" aria-live="polite">
+              <img id="play-navian-cheer-avatar" src="assets/navian/fire.png" alt="ナビアン" class="play-navian-cheer-avatar">
+              <div id="play-navian-cheer-text" class="play-navian-cheer-text">やったー！</div>
+            </div>
+          </div>
+
+          <div class="play-bottom-controls" id="view-controls-bar">
+            <button class="btn-view" data-view="top"><span class="v-ico">⬇</span><span class="v-lbl">上</span></button>
+            <button class="btn-view" data-view="front"><span class="v-ico">▣</span><span class="v-lbl">正面</span></button>
+            <button class="btn-view" data-view="right"><span class="v-ico">▶</span><span class="v-lbl">右</span></button>
+            <button class="btn-view" data-view="left"><span class="v-ico">◀</span><span class="v-lbl">左</span></button>
+            <button class="btn-view" data-view="back"><span class="v-ico">↺</span><span class="v-lbl">背面</span></button>
+            <button class="btn-view" data-view="reset"><span class="v-ico">⟲</span><span class="v-lbl">リセット</span></button>
+            <button class="btn-view" data-view="zoomIn"><span class="v-ico">＋</span><span class="v-lbl">拡大</span></button>
+            <button class="btn-view" data-view="zoomOut"><span class="v-ico">－</span><span class="v-lbl">縮小</span></button>
+          </div>
+        </div>
+
+        <!-- Right Side Question & Answer Panel -->
+        <aside class="play-side-panel" id="play-side-panel">
+          <div class="question-box">
+            <div class="question-tag" id="question-tag">MISSION 01</div>
+            <div class="question-text" id="question-text">キューブは ぜんぶで なんこ？</div>
+          </div>
+          <div id="hint-banner" class="hint-banner hidden"></div>
+          <div id="answer-area" class="answer-area"></div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Gallery Screen HUD -->
+    <div id="screen-gallery" class="overlay-screen">
+      <div class="play-layout">
+        <div class="play-stage-col">
+          <div class="play-top-bar">
+            <div class="play-top-left">
+              <button id="btn-gallery-back" class="btn-hud">← マップへ</button>
+              <div class="play-title-group">
+                <span class="play-island-badge">自由建築</span>
+                <span class="play-mission-title">建築ギャラリー</span>
+              </div>
+            </div>
+            <div class="play-top-right">
+              <button id="btn-gallery-size" class="btn-hud">サイズ: 4×4</button>
+              <button id="btn-mute-gallery" class="btn-hud btn-icon" aria-label="おんりょう">🔊</button>
+            </div>
+          </div>
+
+          <div class="play-viewport-spacer"></div>
+
+          <div class="play-bottom-controls" id="gallery-view-bar">
+            <button class="btn-view" data-view="top"><span class="v-ico">⬇</span><span class="v-lbl">上</span></button>
+            <button class="btn-view" data-view="front"><span class="v-ico">▣</span><span class="v-lbl">正面</span></button>
+            <button class="btn-view" data-view="right"><span class="v-ico">▶</span><span class="v-lbl">右</span></button>
+            <button class="btn-view" data-view="left"><span class="v-ico">◀</span><span class="v-lbl">左</span></button>
+            <button class="btn-view" data-view="reset"><span class="v-ico">⟲</span><span class="v-lbl">リセット</span></button>
+            <button class="btn-view" data-view="zoomIn"><span class="v-ico">＋</span><span class="v-lbl">拡大</span></button>
+            <button class="btn-view" data-view="zoomOut"><span class="v-ico">－</span><span class="v-lbl">縮小</span></button>
+          </div>
+        </div>
+
+        <aside class="play-side-panel gallery-panel">
+          <div class="gallery-section">
+            <div class="section-label">いろをえらぶ</div>
+            <div class="color-palette" id="gallery-colors"></div>
+          </div>
+          <div class="gallery-section">
+            <div class="section-label">そうさ（タップで おく・つむ）</div>
+            <div class="build-tools-row">
+              <button id="btn-gal-place" class="btn-tool active">🧱 おく</button>
+              <button id="btn-gal-erase" class="btn-tool">🧹 けす</button>
+              <button id="btn-gal-undo" class="btn-tool">↩ もどす</button>
+              <button id="btn-gal-clear" class="btn-tool">🗑 ぜんぶ</button>
+            </div>
+          </div>
+          <div class="gallery-section">
+            <div class="section-label">さくひんの なまえ</div>
+            <input id="gallery-name-input" class="name-input" type="text" maxlength="16" placeholder="ぼくの おしろ">
+            <div class="preset-names" id="gallery-preset-names"></div>
+            <button id="btn-gal-save" class="btn-primary btn-full">💾 さくひんを ほぞん</button>
+          </div>
+          <div class="gallery-section gallery-saved-section">
+            <div class="section-label">ほぞんした さくひん (<span id="gallery-count">0</span>)</div>
+            <div id="gallery-saved-list" class="saved-works-list"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Sandbox Island Free-Build Screen HUD (まっさらな島) -->
+    <div id="screen-sandbox" class="overlay-screen">
+      <div class="play-layout">
+        <div class="play-stage-col">
+          <div class="play-top-bar">
+            <div class="play-top-left">
+              <button id="btn-sandbox-back" class="btn-hud">← マップへ</button>
+              <div class="play-title-group">
+                <span class="play-island-badge sandbox-badge">じゆう建築</span>
+                <span class="play-mission-title">まっさらな島</span>
+              </div>
+            </div>
+            <div class="play-top-right">
+              <span id="sandbox-cube-count" class="stat-pill">🧱 0こ</span>
+              <span id="sandbox-save-status" class="stat-pill sandbox-save-pill">💾 じどうほぞん</span>
+              <button id="btn-mute-sandbox" class="btn-hud btn-icon" aria-label="おんりょう">🔊</button>
+            </div>
+          </div>
+
+          <div class="play-viewport-spacer">
+            <div class="floating-badge sandbox-floating-badge">✨ タップでおく・つむ ／ ドラッグでくるくる回転</div>
+          </div>
+
+          <div class="play-bottom-controls" id="sandbox-view-bar">
+            <button class="btn-view" data-view="top"><span class="v-ico">⬇</span><span class="v-lbl">上</span></button>
+            <button class="btn-view" data-view="front"><span class="v-ico">▣</span><span class="v-lbl">正面</span></button>
+            <button class="btn-view" data-view="right"><span class="v-ico">▶</span><span class="v-lbl">右</span></button>
+            <button class="btn-view" data-view="left"><span class="v-ico">◀</span><span class="v-lbl">左</span></button>
+            <button class="btn-view" data-view="back"><span class="v-ico">↺</span><span class="v-lbl">背面</span></button>
+            <button class="btn-view" data-view="reset"><span class="v-ico">⟲</span><span class="v-lbl">リセット</span></button>
+            <button class="btn-view" data-view="zoomIn"><span class="v-ico">＋</span><span class="v-lbl">拡大</span></button>
+            <button class="btn-view" data-view="zoomOut"><span class="v-ico">－</span><span class="v-lbl">縮小</span></button>
+          </div>
+        </div>
+
+        <aside class="play-side-panel sandbox-panel">
+          <div class="gallery-section">
+            <div class="section-label-row">
+              <span class="section-label">🌿 けしき・しぜんの いろ</span>
+              <span id="sandbox-active-color-name" class="sandbox-color-tag">しばふ</span>
+            </div>
+            <div class="color-palette sandbox-palette" id="sandbox-colors-nature"></div>
+          </div>
+          <div class="gallery-section">
+            <div class="section-label">🎨 たてもの・カラフル</div>
+            <div class="color-palette sandbox-palette" id="sandbox-colors-build"></div>
+          </div>
+          <div class="gallery-section">
+            <div class="section-label-row">
+              <span class="section-label">✨ とくべつブロック</span>
+              <span id="sandbox-special-count" class="sandbox-special-tag">0 / 6</span>
+            </div>
+            <div class="color-palette sandbox-palette" id="sandbox-colors-special"></div>
+          </div>
+          <div class="gallery-section">
+            <div class="section-label">🛠 そうさ（タップで おく・つむ）</div>
+            <div class="build-tools-row">
+              <button id="btn-sb-place" class="btn-tool active">🧱 おく・つむ</button>
+              <button id="btn-sb-erase" class="btn-tool">🧹 1こ けす</button>
+              <button id="btn-sb-undo" class="btn-tool">↩ もどす</button>
+              <button id="btn-sb-clear" class="btn-tool">🗑 ぜんぶけす</button>
+            </div>
+          </div>
+          <div id="sandbox-tip-card" class="sandbox-tip-card">
+            🏝️ ミッションをクリアすると、ひかるブロックや使える箱の数が増えていくよ！
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Celebration / Navian Clear Modal -->
+    <div id="modal-clear" class="modal-backdrop">
+      <div class="modal-card clear-modal-card">
+        <div class="clear-stars">★★★</div>
+        <h2 id="clear-title" class="clear-title">せいかい！すごい！</h2>
+        <div id="clear-cheer-pill" class="clear-cheer-pill">✨ やったー！かんぺき！ ✨</div>
+        <div class="clear-navian-wrap">
+          <div id="clear-navian-stage" class="clear-navian-stage" aria-label="3Dボクセルナビアン"></div>
+          <div class="clear-speech-col">
+            <div id="clear-navian-name" class="clear-navian-name">フレイ・ナビアン</div>
+            <div class="clear-speech" id="clear-speech">やったね！キューブの力があつまったよ！</div>
+          </div>
+        </div>
+        <div id="clear-new-badge" class="new-navian-badge hidden">✨ あたらしいナビアンを ずかんにとうろく！</div>
+        <div id="clear-stamp-badge" class="stamp-earned-clear-badge hidden"></div>
+        <div id="clear-reward-badge" class="sandbox-reward-badge hidden"></div>
+        <div id="clear-restore-info" class="clear-restore-info"></div>
+        <div id="clear-restore-bar-wrap" class="clear-restore-bar-wrap hidden">
+          <div class="clear-restore-track">
+            <div id="clear-restore-fill" class="clear-restore-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="clear-actions">
+          <button id="btn-clear-explode" class="btn-secondary hidden">🔍 ぶんかいして みる</button>
+          <button id="btn-clear-next" class="btn-primary">つぎの もんだいへ →</button>
+          <button id="btn-clear-map" class="btn-hud">島マップへ もどる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stamp Book Modal (スタンプてちょう) -->
+    <div id="modal-stamps" class="modal-backdrop">
+      <div class="modal-card wide-modal-card stamp-modal-card">
+        <div class="modal-header">
+          <h2>💮 ナビアンの スタンプてちょう</h2>
+          <button class="btn-close" data-close="modal-stamps" aria-label="とじる">✕</button>
+        </div>
+
+        <div class="stamp-summary-bar">
+          <div class="stamp-progress-col">
+            <div class="stamp-progress-label">
+              <span>あつめた スタンプ</span>
+              <strong id="stamp-count-text">0 / 15</strong>
+            </div>
+            <div class="stamp-progress-track">
+              <div id="stamp-progress-fill" class="stamp-progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="stamp-title-box">
+            <span class="stamp-title-label">いまの しょうごう</span>
+            <strong id="stamp-active-title" class="stamp-title-val">🎖️ ぼうけんしゃ</strong>
+          </div>
+        </div>
+
+        <div class="stamp-rewards-section">
+          <div class="stamp-section-head">
+            <span>🎁 ごほうびボーナス（スタンプをあつめて もらおう！）</span>
+          </div>
+          <div id="stamp-rewards-row" class="stamp-rewards-row"></div>
+        </div>
+
+        <div id="stamp-category-tabs" class="stamp-category-tabs"></div>
+
+        <div id="stamp-grid" class="stamp-grid"></div>
+
+        <div id="stamp-navian-note" class="stamp-navian-note">
+          <img id="stamp-note-avatar" src="assets/navian/fire.png" alt="ナビアン" class="stamp-note-avatar">
+          <div class="stamp-note-body">
+            <div id="stamp-note-title" class="stamp-note-title">ナビアンからのメッセージ</div>
+            <div id="stamp-note-text" class="stamp-note-text">スタンプをタップすると ナビアンがおいわいしてくれるよ！</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navian Dex Modal -->
+    <div id="modal-dex" class="modal-backdrop">
+      <div class="modal-card wide-modal-card dex-modal-card">
+        <div class="modal-header">
+          <h2>📖 ナビアンずかん（3Dボクセル）</h2>
+          <button class="btn-close" data-close="modal-dex" aria-label="とじる">✕</button>
+        </div>
+        <div class="dex-preview-panel" id="dex-preview-panel">
+          <div class="dex-stage-wrap">
+            <div id="dex-preview-stage" class="dex-preview-stage" aria-label="3Dボクセルプレビュー"></div>
+            <div class="dex-drag-tip">👆 ドラッグで くるくる回転！</div>
+          </div>
+          <div class="dex-detail-info">
+            <div id="dex-detail-island" class="island-attr-tag">ほのおの島 ・ 火の島</div>
+            <h3 id="dex-detail-name" class="dex-detail-name">フレイ・ナビアン</h3>
+            <div id="dex-detail-trait" class="dex-detail-trait">マグマ岩の元気っこ</div>
+            <p id="dex-detail-desc" class="dex-detail-desc"></p>
+            <div id="dex-detail-stats" class="dex-detail-stats"></div>
+            <button id="btn-dex-reset-cam" class="btn-tool dex-reset-btn">⟲ 正面にもどす</button>
+          </div>
+        </div>
+        <div id="dex-grid" class="dex-grid"></div>
+      </div>
+    </div>
+
+    <!-- Learning Record Modal -->
+    <div id="modal-record" class="modal-backdrop">
+      <div class="modal-card wide-modal-card">
+        <div class="modal-header">
+          <h2>📊 がくしゅう きろく</h2>
+          <button class="btn-close" data-close="modal-record" aria-label="とじる">✕</button>
+        </div>
+        <div id="record-content" class="record-content"></div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="modal-settings" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>⚙️ せってい</h2>
+          <button class="btn-close" data-close="modal-settings" aria-label="とじる">✕</button>
+        </div>
+        <div class="settings-list">
+          <div class="setting-row">
+            <span>BGM（おんがく）</span>
+            <button id="btn-toggle-bgm" class="btn-tool active">ON</button>
+          </div>
+          <div class="setting-row">
+            <span>こうかおん（SFX）</span>
+            <button id="btn-toggle-sfx" class="btn-tool active">ON</button>
+          </div>
+          <div class="setting-row danger-row">
+            <span>セーブデータの しょきか</span>
+            <button id="btn-reset-save" class="btn-danger">データをけす</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stamp Earned Floating Toast (スタンプゲット！) -->
+    <button id="stamp-toast" type="button" class="stamp-toast hidden" aria-live="polite">
+      <div id="stamp-toast-medallion" class="stamp-toast-medallion">
+        <img id="stamp-toast-avatar" src="assets/navian/fire.png" alt="ナビアン" class="stamp-toast-avatar">
+        <span id="stamp-toast-icon" class="stamp-toast-icon">⭐</span>
+      </div>
+      <div class="stamp-toast-text">
+        <div id="stamp-toast-kicker" class="stamp-toast-kicker">💮 スタンプゲット！</div>
+        <div id="stamp-toast-title" class="stamp-toast-title">はじめてのクリア！</div>
+        <div id="stamp-toast-cheer" class="stamp-toast-cheer">タップして スタンプてちょうを ひらこう！</div>
+      </div>
+    </button>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>
