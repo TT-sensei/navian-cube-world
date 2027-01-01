@@ -71,6 +71,12 @@ export interface GalleryWork {
   gridSize: number;
   cubes: GalleryCube[];
   updatedAt: string;
+  favorite?: boolean;
+}
+
+export interface SkillRecord {
+  count: number;
+  firstAt: string;
 }
 
 export interface SandboxIslandData {
@@ -103,6 +109,8 @@ export interface SaveData {
   sandbox: SandboxIslandData;
   stats: Record<MissionType, MissionStat>;
   stamps: StampBookSaveData;
+  skills: Record<string, SkillRecord>;
+  tutorialSeen: boolean;
   settings: {
     bgmEnabled: boolean;
     sfxEnabled: boolean;
@@ -123,6 +131,7 @@ export interface GeneratedQuestion {
   structure: VoxelStructure;
   // Mission 01: count
   correctNumber?: number;
+  countMode?: string;
   numberChoices?: number[];
   // Mission 02: top-view
   projectionDir?: ProjectionDir;

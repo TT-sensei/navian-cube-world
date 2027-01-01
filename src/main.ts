@@ -47,6 +47,8 @@ import {
   computeBackProjection,
   computeProjection,
   createEmptyStructure,
+  getLayerCubeCount,
+  getMaxHeight,
   getTotalCubes,
   gridsEqual,
   structuresEqual,
@@ -81,6 +83,8 @@ class NavianCubeWorldApp {
   private foundDiffs: Array<{ x: number; y: number }> = [];
   private selectedRotationCandidate = 0;
   private isExploded = false;
+  private hintStage = 0;
+  private compareWorkIds: string[] = [];
 
   // Celebration & island restoration staging
   private pendingIslandCelebration: { islandId: IslandId; prevPct: number; newPct: number } | null = null;
@@ -191,6 +195,7 @@ class NavianCubeWorldApp {
     this.engine.update(dt);
     this.engine.render();
     this.previewStage.update(dt);
+    this.updateCompasses();
     this.syncGameHandleState();
   };
 
@@ -388,7 +393,7 @@ class NavianCubeWorldApp {
 
     $('btn-hint').addEventListener('click', () => {
       this.sound.playSfx('hint');
-      if (this.question) this.showHint(this.question.hintText);
+      if (this.question) this.showStagedHint();
     });
 
     $<HTMLSelectElement>('play-level-select').addEventListener('change', (e) => {
@@ -795,6 +800,8 @@ class NavianCubeWorldApp {
     this.hidePlayNavianCheer();
     this.question = generateQuestion(this.activeMissionType, this.activeLevel);
     this.mistakesOnCurrent = 0;
+    this.hintStage = 0;
+    this.updateTutorialBanner();
     this.isExploded = false;
     this.buildEraseMode = false;
     this.foundDiffs = [];
@@ -1720,7 +1727,134 @@ class NavianCubeWorldApp {
     this.mistakesOnCurrent += 1;
     this.save.recordMissionResult(this.activeIslandId, this.activeMissionId, this.activeMissionType, false);
     this.sound.playSfx('hint');
-    this.showHint(hint);
+    const reflect = this.wrongReflectionText();
+    this.showHint(reflect && !hint.includes(reflect) ? `${hint} ${reflect}` : hint);
+  }
+
+  /** Short question-style reflection matched to the kind of mistake. */
+  private wrongReflectionText(): string {
+    const q = this.question;
+    if (!q) return '';
+    switch (this.activeMissionType) {
+      case 'count':
+        if (q.countMode === 'hidden' || q.countMode === 'total' || q.countMode === 'visible')
+          return '上から見たマスの数と、かくれた下の段は数えたかな？';
+        if (q.countMode === 'maxHeight' || q.countMode === 'tallestCols' || q.countMode === 'heightCol')
+          return '横から見て、高さを下から数えてみようか。';
+        return '段ごとに分けて数えるとどうなるかな？';
+      case 'top-view':
+        return q.projectionDir === 'top'
+          ? '真上から見ると、どのマスにキューブがあるかな？'
+          : '横から見て、いちばん高い柱はどこかな？';
+      case 'build':
+      case 'mirror-build':
+        return '上から見た形は、おてほんとそろってるかな？';
+      case 'construction': {
+        const unmet = (q.constraints ?? []).find((c) => this.playerBuild && !c.check(this.playerBuild));
+        return unmet ? `「${unmet.label}」はどうなってるかな？` : '';
+      }
+      case 'block-fit':
+        return '光るわくの中で、まだ空いている場所はどこかな？';
+      case 'view-change':
+        return '方位の表示を見て、いまどっちを向いてるか確かめようか。';
+      case 'find-difference':
+        return '同じ場所の高さを、左と右でくらべたかな？';
+      case 'rotation-match':
+        return 'いちばん高い柱のとなりは、どうなってるかな？';
+      default:
+        return '';
+    }
+  }
+
+  private updateCompasses(): void {
+    if (this.screen !== 'play' && this.screen !== 'gallery' && this.screen !== 'sandbox') return;
+    const dir = this.engine.getCameraViewDirection();
+    const azimuth = Math.atan2(dir.x, dir.z);
+    let label = '正面';
+    if (dir.y > 0.85) label = '真上';
+    else {
+      const deg = ((azimuth * 180) / Math.PI + 360) % 360;
+      if (deg < 45 || deg >= 315) label = '正面';
+      else if (deg < 135) label = '右';
+      else if (deg < 225) label = '背面';
+      else label = '左';
+    }
+    document.querySelectorAll<HTMLElement>('.compass').forEach((el) => {
+      const arrow = el.querySelector<HTMLElement>('.compass-arrow');
+      const lbl = el.querySelector<HTMLElement>('.compass-label');
+      if (arrow) arrow.style.transform = `rotate(${-azimuth}rad)`;
+      if (lbl && lbl.textContent !== label) lbl.textContent = label;
+    });
+  }
+
+  private updateTutorialBanner(): void {
+    const el = $('tutorial-banner');
+    if (this.save.data.tutorialSeen) {
+      el.classList.add('hidden');
+      return;
+    }
+    const buildLike = ['build', 'mirror-build', 'block-fit', 'construction'].includes(this.activeMissionType);
+    el.innerHTML = buildLike
+      ? '👆 マスをタップでキューブをおくよ。ドラッグでくるくる回せるよ。<button class="btn-mini" id="btn-tutorial-ok">わかった！</button>'
+      : '👆 ドラッグで立体をくるくる回せるよ。下のボタンで「上・正面・右・左」にもできるよ。<button class="btn-mini" id="btn-tutorial-ok">わかった！</button>';
+    el.classList.remove('hidden');
+    document.getElementById('btn-tutorial-ok')?.addEventListener('click', () => {
+      this.sound.playSfx('tap');
+      this.save.markTutorialSeen();
+      el.classList.add('hidden');
+    });
+  }
+
+  /** Staged hints: count -> base shape -> front shape -> full model info. */
+  private showStagedHint(): void {
+    const q = this.question!;
+    const buildLike = ['build', 'mirror-build', 'block-fit', 'construction'].includes(this.activeMissionType);
+    if (!buildLike) {
+      this.showHint(q.hintText);
+      return;
+    }
+    const target =
+      this.activeMissionType === 'mirror-build' || this.activeMissionType === 'block-fit'
+        ? q.targetStructure ?? q.structure
+        : q.structure;
+    this.hintStage = Math.min(4, this.hintStage + 1);
+    const hb = $('hint-banner');
+    hb.classList.remove('hidden');
+    const stage = this.hintStage;
+    if (stage === 1) {
+      hb.textContent = `💡 ヒント1/4：キューブは ぜんぶで ${getTotalCubes(target)}こ つかうよ。いま何こ置いたかな？`;
+    } else if (stage === 2) {
+      hb.innerHTML = `💡 ヒント2/4：土台（1だん目）は ${getLayerCubeCount(target, 1)}マス。上から見た形はこれだよ。`;
+      hb.appendChild(this.buildMiniGridEl(computeProjection(target, 'top')));
+    } else if (stage === 3) {
+      hb.innerHTML = `💡 ヒント3/4：正面から見た形はこれだよ。いちばん高いところは ${getMaxHeight(target)}だん。`;
+      hb.appendChild(this.buildMiniGridEl(computeProjection(target, 'front')));
+    } else {
+      hb.innerHTML = '💡 ヒント4/4：完成の形を、上・正面・右から見た図だよ。見くらべて仕上げよう！';
+      const row = document.createElement('div');
+      row.className = 'hint-views-row';
+      for (const [lbl, dir] of [['上', 'top'], ['正面', 'front'], ['右', 'right']] as const) {
+        const wrap = document.createElement('div');
+        wrap.className = 'hint-view-cell';
+        const cap = document.createElement('div');
+        cap.textContent = lbl;
+        wrap.append(cap, this.buildMiniGridEl(computeProjection(target, dir)));
+        row.appendChild(wrap);
+      }
+      hb.appendChild(row);
+    }
+  }
+
+  private skillIdForCurrentQuestion(): string {
+    const q = this.question;
+    if (this.activeMissionType === 'count') {
+      if (q?.countMode === 'hidden') return 'hidden-count';
+      if (q?.countMode === 'maxHeight' || q?.countMode === 'tallestCols' || q?.countMode === 'heightCol' || q?.countMode === 'atLeast2')
+        return 'height';
+      if (q?.countMode === 'layer' || q?.countMode === 'topLayer') return 'layer';
+      return 'count-all';
+    }
+    return this.activeMissionType;
   }
 
   private showPlayNavianCheer(islandId: IslandId, cheerText: string): void {
@@ -1806,6 +1940,9 @@ class NavianCubeWorldApp {
       ),
     );
 
+    this.save.recordSkill(this.skillIdForCurrentQuestion());
+    this.save.markTutorialSeen();
+    $('tutorial-banner').classList.add('hidden');
     const { isNewNavian, prevPct, newPct } = this.save.recordMissionResult(
       this.activeIslandId,
       this.activeMissionId,
@@ -2297,6 +2434,38 @@ class NavianCubeWorldApp {
     summary.innerHTML = `<strong>ぜんたいの 復元率</strong><strong>${this.save.getOverallRestorationPct()}%（★ ${this.save.getTotalStars()}）</strong>`;
     box.appendChild(summary);
 
+    const skillHead = document.createElement('div');
+    skillHead.className = 'record-skill-head';
+    skillHead.textContent = '🌱 できるようになったこと';
+    box.appendChild(skillHead);
+    const SKILLS: Array<[string, string]> = [
+      ['count-all', 'キューブの数を正確に数えられた'],
+      ['hidden-count', 'かくれたキューブを推理できた'],
+      ['height', '高さ（だん数）を考えられた'],
+      ['layer', '段ごとのキューブ数を数えられた'],
+      ['top-view', '上・正面・横から見た形が分かった'],
+      ['build', 'おてほんと同じ立体を組み立てられた'],
+      ['view-change', '立体を回して同じ見え方を見つけられた'],
+      ['find-difference', '2つの立体のちがいを見つけられた'],
+      ['construction', '条件に合う立体を自分で建築できた'],
+      ['mirror-build', 'かがみの反対側の形をつくれた'],
+      ['block-fit', '空いた場所にぴったりはめこめた'],
+      ['rotation-match', '回転させて同じ形を見つけられた'],
+    ];
+    for (const [id, label] of SKILLS) {
+      const rec = this.save.data.skills[id];
+      const row = document.createElement('div');
+      row.className = `record-row record-skill${rec ? ' got' : ''}`;
+      row.innerHTML = rec
+        ? `<span>✅ ${label}</span><span>${rec.count}回（はじめて ${rec.firstAt}）</span>`
+        : `<span>⬜ ${label}</span><span>まだ</span>`;
+      box.appendChild(row);
+    }
+    const statHead = document.createElement('div');
+    statHead.className = 'record-skill-head';
+    statHead.textContent = '📊 ミッションごとの きろく';
+    box.appendChild(statHead);
+
     for (const mType of Object.keys(MISSION_META) as MissionType[]) {
       const st = this.save.data.stats[mType];
       const rate = st.attempts > 0 ? Math.round((st.correct / st.attempts) * 100) : 0;
@@ -2377,6 +2546,73 @@ class NavianCubeWorldApp {
       accentColor: this.galleryColor,
       keepCamera,
     });
+    this.renderGalleryReflect();
+  }
+
+  private structureStatsText(cubes: number, maxH: number, footprint: number): string {
+    return `キューブ ${cubes}こ ／ 高さ ${maxH}だん ／ 土台 ${footprint}マス`;
+  }
+
+  private workStats(w: GalleryWork): { cubes: number; maxH: number; footprint: number } {
+    const cols = new Set<string>();
+    let maxH = 0;
+    for (const c of w.cubes) {
+      cols.add(`${c.x},${c.y}`);
+      maxH = Math.max(maxH, c.z + 1);
+    }
+    return { cubes: w.cubes.length, maxH, footprint: cols.size };
+  }
+
+  private renderGalleryReflect(): void {
+    const el = document.getElementById('gallery-reflect');
+    if (!el) return;
+    const b = this.galleryBuild;
+    const cubes = getTotalCubes(b);
+    if (cubes === 0) {
+      el.textContent = 'キューブをおくと、数・高さ・形がここに出るよ。';
+      return;
+    }
+    el.innerHTML = '';
+    const line = document.createElement('div');
+    line.textContent = this.structureStatsText(cubes, getMaxHeight(b), getLayerCubeCount(b, 1));
+    const cap = document.createElement('div');
+    cap.className = 'reflect-cap';
+    cap.textContent = '上から見た形：';
+    el.append(line, cap, this.buildMiniGridEl(computeProjection(b, 'top')));
+  }
+
+  private renderGalleryCompare(): void {
+    const el = document.getElementById('gallery-compare');
+    if (!el) return;
+    const works = this.compareWorkIds
+      .map((id) => this.save.data.gallery.find((w) => w.id === id))
+      .filter((w): w is GalleryWork => Boolean(w));
+    if (works.length < 2) {
+      el.classList.add('hidden');
+      el.innerHTML = works.length === 1 ? `くらべる作品をもう1つ選んでね（いま：${works[0].name}）` : '';
+      el.classList.toggle('hidden', works.length === 0);
+      return;
+    }
+    el.classList.remove('hidden');
+    el.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'reflect-cap';
+    head.textContent = '⚖️ 作品くらべ';
+    el.appendChild(head);
+    for (const w of works) {
+      const st = this.workStats(w);
+      const row = document.createElement('div');
+      row.textContent = `${w.favorite ? '⭐' : '🧱'} ${w.name}：${this.structureStatsText(st.cubes, st.maxH, st.footprint)}`;
+      el.appendChild(row);
+    }
+    const [a, b] = works.map((w) => this.workStats(w));
+    const diff = document.createElement('div');
+    diff.className = 'reflect-cap';
+    diff.textContent =
+      a.cubes === b.cubes
+        ? 'キューブの数は同じだね！高さや土台はどうかな？'
+        : `キューブは「${a.cubes > b.cubes ? works[0].name : works[1].name}」が ${Math.abs(a.cubes - b.cubes)}こ多いよ。`;
+    el.appendChild(diff);
   }
 
   private saveCurrentGalleryWork(): void {
@@ -2401,12 +2637,16 @@ class NavianCubeWorldApp {
       return;
     }
 
+    const prevWork = this.editingWorkId
+      ? this.save.data.gallery.find((w) => w.id === this.editingWorkId)
+      : undefined;
     const work: GalleryWork = {
       id: this.editingWorkId ?? `work_${Date.now()}`,
       name,
       gridSize: this.gallerySize,
       cubes,
       updatedAt: new Date().toLocaleDateString('ja-JP'),
+      favorite: prevWork?.favorite ?? false,
     };
     this.editingWorkId = work.id;
     this.save.saveGalleryWork(work);
@@ -2430,27 +2670,63 @@ class NavianCubeWorldApp {
       return;
     }
 
-    for (const w of works) {
+    const sorted = [...works].sort((a, b) => Number(b.favorite ?? false) - Number(a.favorite ?? false));
+    for (const w of sorted) {
+      const st = this.workStats(w);
       const row = document.createElement('div');
       row.className = 'saved-work-row';
-      row.innerHTML = `
-        <span>🧱 ${w.name} (${w.cubes.length}こ)</span>
-        <div class="saved-work-actions">
-          <button class="btn-mini load">ひらく</button>
-          <button class="btn-mini del">けす</button>
-        </div>
-      `;
-      row.querySelector('.load')!.addEventListener('click', () => {
+      const info = document.createElement('div');
+      info.className = 'saved-work-info';
+      const nameEl = document.createElement('div');
+      nameEl.textContent = `${w.favorite ? '⭐' : '🧱'} ${w.name}`;
+      const statEl = document.createElement('div');
+      statEl.className = 'saved-work-stat';
+      statEl.textContent = this.structureStatsText(st.cubes, st.maxH, st.footprint);
+      info.append(nameEl, statEl);
+      const actions = document.createElement('div');
+      actions.className = 'saved-work-actions';
+      const favBtn = document.createElement('button');
+      favBtn.className = `btn-mini fav${w.favorite ? ' active' : ''}`;
+      favBtn.textContent = w.favorite ? '⭐' : '☆';
+      favBtn.setAttribute('aria-label', 'おきにいり');
+      favBtn.addEventListener('click', () => {
+        this.sound.playSfx('tap');
+        this.save.toggleGalleryFavorite(w.id);
+        this.renderSavedGalleryList();
+      });
+      const cmpBtn = document.createElement('button');
+      cmpBtn.className = `btn-mini cmp${this.compareWorkIds.includes(w.id) ? ' active' : ''}`;
+      cmpBtn.textContent = 'くらべる';
+      cmpBtn.addEventListener('click', () => {
+        this.sound.playSfx('tap');
+        if (this.compareWorkIds.includes(w.id)) {
+          this.compareWorkIds = this.compareWorkIds.filter((id) => id !== w.id);
+        } else {
+          this.compareWorkIds = [...this.compareWorkIds.slice(-1), w.id];
+        }
+        this.renderSavedGalleryList();
+      });
+      const loadBtn = document.createElement('button');
+      loadBtn.className = 'btn-mini load';
+      loadBtn.textContent = 'ひらく・直す';
+      loadBtn.addEventListener('click', () => {
         this.sound.playSfx('tap');
         this.loadGalleryWork(w);
       });
-      row.querySelector('.del')!.addEventListener('click', () => {
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-mini del';
+      delBtn.textContent = 'けす';
+      delBtn.addEventListener('click', () => {
         this.sound.playSfx('undo');
+        this.compareWorkIds = this.compareWorkIds.filter((id) => id !== w.id);
         this.save.deleteGalleryWork(w.id);
         this.renderSavedGalleryList();
       });
+      actions.append(favBtn, cmpBtn, loadBtn, delBtn);
+      row.append(info, actions);
       list.appendChild(row);
     }
+    this.renderGalleryCompare();
   }
 
   private loadGalleryWork(w: GalleryWork): void {
@@ -2604,6 +2880,13 @@ class NavianCubeWorldApp {
     );
     $('sandbox-cube-count').textContent = `🧱 ${total} / ${cap}こ`;
     $('sandbox-save-status').textContent = total > 0 ? '💾 ほぞんずみ' : '💾 じどうほぞん';
+    const reflectEl = document.getElementById('sandbox-reflect');
+    if (reflectEl) {
+      reflectEl.textContent =
+        total === 0
+          ? 'キューブをおくと、数・高さ・土台の広さがここに出るよ。'
+          : this.structureStatsText(total, getMaxHeight(this.sandboxBuild), getLayerCubeCount(this.sandboxBuild, 1));
+    }
   }
 
   private persistSandboxAndRefresh(keepCamera: boolean): void {

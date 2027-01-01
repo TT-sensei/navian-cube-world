@@ -48,14 +48,14 @@ export const MISSION_META: Record<MissionType, { code: string; name: string; sho
   },
 };
 
-export const LEVEL_INFO: Array<{ level: number; label: string; grade: string; maxW: number; maxD: number; maxH: number }> = [
-  { level: 1, label: 'Lv.1（2×2・高さ2）', grade: '1年生めやす', maxW: 2, maxD: 2, maxH: 2 },
-  { level: 2, label: 'Lv.2（3×3・高さ2）', grade: '2年生めやす', maxW: 3, maxD: 3, maxH: 2 },
-  { level: 3, label: 'Lv.3（3×3・高さ3）', grade: '3年生めやす', maxW: 3, maxD: 3, maxH: 3 },
-  { level: 4, label: 'Lv.4（4×4・高さ3）', grade: '4年生めやす', maxW: 4, maxD: 4, maxH: 3 },
-  { level: 5, label: 'Lv.5（4×4・高さ4）', grade: '5年生めやす', maxW: 4, maxD: 4, maxH: 4 },
-  { level: 6, label: 'Lv.6（5×5・高さ4）', grade: '6年生めやす', maxW: 5, maxD: 5, maxH: 4 },
-  { level: 7, label: 'Lv.7（5×5・高さ5）', grade: 'マスター', maxW: 5, maxD: 5, maxH: 5 },
+export const LEVEL_INFO: Array<{ level: number; label: string; maxW: number; maxD: number; maxH: number }> = [
+  { level: 1, label: 'Lv.1（2×2・高さ2）', maxW: 2, maxD: 2, maxH: 2 },
+  { level: 2, label: 'Lv.2（3×3・高さ2）', maxW: 3, maxD: 3, maxH: 2 },
+  { level: 3, label: 'Lv.3（3×3・高さ3）', maxW: 3, maxD: 3, maxH: 3 },
+  { level: 4, label: 'Lv.4（4×4・高さ3）', maxW: 4, maxD: 4, maxH: 3 },
+  { level: 5, label: 'Lv.5（4×4・高さ4）', maxW: 4, maxD: 4, maxH: 4 },
+  { level: 6, label: 'Lv.6（5×5・高さ4）', maxW: 5, maxD: 5, maxH: 4 },
+  { level: 7, label: 'Lv.7（5×5・高さ5）', maxW: 5, maxD: 5, maxH: 5 },
 ];
 
 export const ISLANDS: IslandDef[] = [

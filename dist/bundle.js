@@ -54,13 +54,13 @@ var MISSION_META = {
   }
 };
 var LEVEL_INFO = [
-  { level: 1, label: "Lv.1\uFF082\xD72\u30FB\u9AD8\u30552\uFF09", grade: "1\u5E74\u751F\u3081\u3084\u3059", maxW: 2, maxD: 2, maxH: 2 },
-  { level: 2, label: "Lv.2\uFF083\xD73\u30FB\u9AD8\u30552\uFF09", grade: "2\u5E74\u751F\u3081\u3084\u3059", maxW: 3, maxD: 3, maxH: 2 },
-  { level: 3, label: "Lv.3\uFF083\xD73\u30FB\u9AD8\u30553\uFF09", grade: "3\u5E74\u751F\u3081\u3084\u3059", maxW: 3, maxD: 3, maxH: 3 },
-  { level: 4, label: "Lv.4\uFF084\xD74\u30FB\u9AD8\u30553\uFF09", grade: "4\u5E74\u751F\u3081\u3084\u3059", maxW: 4, maxD: 4, maxH: 3 },
-  { level: 5, label: "Lv.5\uFF084\xD74\u30FB\u9AD8\u30554\uFF09", grade: "5\u5E74\u751F\u3081\u3084\u3059", maxW: 4, maxD: 4, maxH: 4 },
-  { level: 6, label: "Lv.6\uFF085\xD75\u30FB\u9AD8\u30554\uFF09", grade: "6\u5E74\u751F\u3081\u3084\u3059", maxW: 5, maxD: 5, maxH: 4 },
-  { level: 7, label: "Lv.7\uFF085\xD75\u30FB\u9AD8\u30555\uFF09", grade: "\u30DE\u30B9\u30BF\u30FC", maxW: 5, maxD: 5, maxH: 5 }
+  { level: 1, label: "Lv.1\uFF082\xD72\u30FB\u9AD8\u30552\uFF09", maxW: 2, maxD: 2, maxH: 2 },
+  { level: 2, label: "Lv.2\uFF083\xD73\u30FB\u9AD8\u30552\uFF09", maxW: 3, maxD: 3, maxH: 2 },
+  { level: 3, label: "Lv.3\uFF083\xD73\u30FB\u9AD8\u30553\uFF09", maxW: 3, maxD: 3, maxH: 3 },
+  { level: 4, label: "Lv.4\uFF084\xD74\u30FB\u9AD8\u30553\uFF09", maxW: 4, maxD: 4, maxH: 3 },
+  { level: 5, label: "Lv.5\uFF084\xD74\u30FB\u9AD8\u30554\uFF09", maxW: 4, maxD: 4, maxH: 4 },
+  { level: 6, label: "Lv.6\uFF085\xD75\u30FB\u9AD8\u30554\uFF09", maxW: 5, maxD: 5, maxH: 4 },
+  { level: 7, label: "Lv.7\uFF085\xD75\u30FB\u9AD8\u30555\uFF09", maxW: 5, maxD: 5, maxH: 5 }
 ];
 var ISLANDS = [
   {
@@ -4046,9 +4046,9 @@ function buildNumberChoices(correct) {
   return Array.from(set).sort((a, b) => a - b);
 }
 function genCountQuestion(level) {
-  const modes = level === 1 ? ["total", "layer", "heightCol", "topLayer"] : level === 2 ? ["total", "layer", "heightCol", "tallestCols", "topLayer", "atLeast2"] : ["total", "visible", "hidden", "layer", "heightCol", "tallestCols", "topLayer", "atLeast2"];
+  const modes = level === 1 ? ["total", "layer", "heightCol", "topLayer"] : level === 2 ? ["total", "hidden", "layer", "heightCol", "tallestCols", "topLayer", "atLeast2", "maxHeight"] : ["total", "visible", "hidden", "hidden", "layer", "heightCol", "tallestCols", "topLayer", "atLeast2", "maxHeight"];
   let mode = pickAvoiding(modes, "count-mode");
-  const askHidden = mode === "hidden" || level >= 3 && Math.random() < 0.35;
+  const askHidden = mode === "hidden" || level >= 2 && Math.random() < 0.4;
   const { structure: s } = generateValidStructure(level, {
     missionKey: "count",
     requireHidden: askHidden
@@ -4089,6 +4089,10 @@ function genCountQuestion(level) {
     correctNumber = getColumnsAtLeastHeight(s, minH);
     promptText = `\u9AD8\u3055\u304C ${minH}\u3060\u3093\u4EE5\u4E0A \u3064\u307E\u308C\u3066\u3044\u308B\u5834\u6240\u306F \u3044\u304F\u3064\u3042\u308B\u304B\u306A\uFF1F`;
     hintText = `1\u3060\u3093\u3060\u3051\u306E\u5834\u6240\u306F\u306E\u305E\u3044\u3066\u3001${minH}\u3060\u3093\u4EE5\u4E0A\u306B\u7A4D\u307F\u4E0A\u304C\u3063\u3066\u3044\u308B\u30DE\u30B9\u3092\u6570\u3048\u3088\u3046\uFF01`;
+  } else if (mode === "maxHeight") {
+    correctNumber = maxH;
+    promptText = "\u3053\u306E\u7ACB\u4F53\u306F\u3001\u3044\u3061\u3070\u3093\u9AD8\u3044\u3068\u3053\u308D\u3067 \u4F55\u3060\u3093 \u3042\u308B\u304B\u306A\uFF1F";
+    hintText = "\u6A2A\u304B\u3089\u898B\u3066\u307F\u3088\u3046\u3002\u3044\u3061\u3070\u3093\u9AD8\u3044\u67F1\u3092\u3001\u4E0B\u304B\u3089\u4E0A\u307E\u3067\u6570\u3048\u3066\u307F\u3088\u3046\uFF01";
   } else {
     const targetH = randInt(1, maxH);
     correctNumber = getExactHeightColumnCount(s, targetH);
@@ -4102,6 +4106,7 @@ function genCountQuestion(level) {
     hintText,
     structure: s,
     correctNumber,
+    countMode: mode,
     numberChoices: buildNumberChoices(correctNumber)
   };
 }
@@ -5698,6 +5703,8 @@ function createDefaultSave() {
       "rotation-match": { attempts: 0, correct: 0 }
     },
     stamps: createDefaultStampBook(),
+    skills: {},
+    tutorialSeen: false,
     settings: {
       bgmEnabled: true,
       sfxEnabled: true
@@ -5795,6 +5802,17 @@ function hydrateSave(raw) {
     }
   }
   const gallery = Array.isArray(r.gallery) ? r.gallery.slice(0, 24).filter((w) => w && typeof w.id === "string" && Array.isArray(w.cubes)) : [];
+  const skills = {};
+  if (r.skills && typeof r.skills === "object") {
+    for (const [k, v] of Object.entries(r.skills)) {
+      if (v && typeof v === "object" && Number.isFinite(v.count)) {
+        skills[k] = {
+          count: Math.max(0, Math.floor(v.count)),
+          firstAt: typeof v.firstAt === "string" ? v.firstAt : ""
+        };
+      }
+    }
+  }
   return {
     version: SCHEMA_VERSION,
     clearedMissions,
@@ -5803,6 +5821,8 @@ function hydrateSave(raw) {
     sandbox: hydrateSandbox(r.sandbox),
     stats,
     stamps: hydrateStampBook(r.stamps),
+    skills,
+    tutorialSeen: Boolean(r.tutorialSeen),
     settings: {
       bgmEnabled: r.settings?.bgmEnabled ?? true,
       sfxEnabled: r.settings?.sfxEnabled ?? true
@@ -5992,6 +6012,28 @@ var SaveManager = class {
     }
     void this.persist();
   }
+  recordSkill(skillId) {
+    const cur = this.data.skills[skillId];
+    if (cur) {
+      cur.count += 1;
+    } else {
+      this.data.skills[skillId] = { count: 1, firstAt: formatTodayDate() };
+    }
+    void this.persist();
+  }
+  markTutorialSeen() {
+    if (!this.data.tutorialSeen) {
+      this.data.tutorialSeen = true;
+      void this.persist();
+    }
+  }
+  toggleGalleryFavorite(id) {
+    const w = this.data.gallery.find((g) => g.id === id);
+    if (w) {
+      w.favorite = !w.favorite;
+      void this.persist();
+    }
+  }
   deleteGalleryWork(id) {
     this.data.gallery = this.data.gallery.filter((w) => w.id !== id);
     void this.persist();
@@ -6040,6 +6082,8 @@ var NavianCubeWorldApp = class {
   foundDiffs = [];
   selectedRotationCandidate = 0;
   isExploded = false;
+  hintStage = 0;
+  compareWorkIds = [];
   // Celebration & island restoration staging
   pendingIslandCelebration = null;
   clearModalTimeout = null;
@@ -6137,6 +6181,7 @@ var NavianCubeWorldApp = class {
     this.engine.update(dt);
     this.engine.render();
     this.previewStage.update(dt);
+    this.updateCompasses();
     this.syncGameHandleState();
   };
   registerWindowHandle() {
@@ -6320,7 +6365,7 @@ var NavianCubeWorldApp = class {
     });
     $("btn-hint").addEventListener("click", () => {
       this.sound.playSfx("hint");
-      if (this.question) this.showHint(this.question.hintText);
+      if (this.question) this.showStagedHint();
     });
     $("play-level-select").addEventListener("change", (e) => {
       const val = Number(e.target.value);
@@ -6687,6 +6732,8 @@ var NavianCubeWorldApp = class {
     this.hidePlayNavianCheer();
     this.question = generateQuestion(this.activeMissionType, this.activeLevel);
     this.mistakesOnCurrent = 0;
+    this.hintStage = 0;
+    this.updateTutorialBanner();
     this.isExploded = false;
     this.buildEraseMode = false;
     this.foundDiffs = [];
@@ -7519,7 +7566,122 @@ var NavianCubeWorldApp = class {
     this.mistakesOnCurrent += 1;
     this.save.recordMissionResult(this.activeIslandId, this.activeMissionId, this.activeMissionType, false);
     this.sound.playSfx("hint");
-    this.showHint(hint);
+    const reflect = this.wrongReflectionText();
+    this.showHint(reflect && !hint.includes(reflect) ? `${hint} ${reflect}` : hint);
+  }
+  /** Short question-style reflection matched to the kind of mistake. */
+  wrongReflectionText() {
+    const q = this.question;
+    if (!q) return "";
+    switch (this.activeMissionType) {
+      case "count":
+        if (q.countMode === "hidden" || q.countMode === "total" || q.countMode === "visible")
+          return "\u4E0A\u304B\u3089\u898B\u305F\u30DE\u30B9\u306E\u6570\u3068\u3001\u304B\u304F\u308C\u305F\u4E0B\u306E\u6BB5\u306F\u6570\u3048\u305F\u304B\u306A\uFF1F";
+        if (q.countMode === "maxHeight" || q.countMode === "tallestCols" || q.countMode === "heightCol")
+          return "\u6A2A\u304B\u3089\u898B\u3066\u3001\u9AD8\u3055\u3092\u4E0B\u304B\u3089\u6570\u3048\u3066\u307F\u3088\u3046\u304B\u3002";
+        return "\u6BB5\u3054\u3068\u306B\u5206\u3051\u3066\u6570\u3048\u308B\u3068\u3069\u3046\u306A\u308B\u304B\u306A\uFF1F";
+      case "top-view":
+        return q.projectionDir === "top" ? "\u771F\u4E0A\u304B\u3089\u898B\u308B\u3068\u3001\u3069\u306E\u30DE\u30B9\u306B\u30AD\u30E5\u30FC\u30D6\u304C\u3042\u308B\u304B\u306A\uFF1F" : "\u6A2A\u304B\u3089\u898B\u3066\u3001\u3044\u3061\u3070\u3093\u9AD8\u3044\u67F1\u306F\u3069\u3053\u304B\u306A\uFF1F";
+      case "build":
+      case "mirror-build":
+        return "\u4E0A\u304B\u3089\u898B\u305F\u5F62\u306F\u3001\u304A\u3066\u307B\u3093\u3068\u305D\u308D\u3063\u3066\u308B\u304B\u306A\uFF1F";
+      case "construction": {
+        const unmet = (q.constraints ?? []).find((c) => this.playerBuild && !c.check(this.playerBuild));
+        return unmet ? `\u300C${unmet.label}\u300D\u306F\u3069\u3046\u306A\u3063\u3066\u308B\u304B\u306A\uFF1F` : "";
+      }
+      case "block-fit":
+        return "\u5149\u308B\u308F\u304F\u306E\u4E2D\u3067\u3001\u307E\u3060\u7A7A\u3044\u3066\u3044\u308B\u5834\u6240\u306F\u3069\u3053\u304B\u306A\uFF1F";
+      case "view-change":
+        return "\u65B9\u4F4D\u306E\u8868\u793A\u3092\u898B\u3066\u3001\u3044\u307E\u3069\u3063\u3061\u3092\u5411\u3044\u3066\u308B\u304B\u78BA\u304B\u3081\u3088\u3046\u304B\u3002";
+      case "find-difference":
+        return "\u540C\u3058\u5834\u6240\u306E\u9AD8\u3055\u3092\u3001\u5DE6\u3068\u53F3\u3067\u304F\u3089\u3079\u305F\u304B\u306A\uFF1F";
+      case "rotation-match":
+        return "\u3044\u3061\u3070\u3093\u9AD8\u3044\u67F1\u306E\u3068\u306A\u308A\u306F\u3001\u3069\u3046\u306A\u3063\u3066\u308B\u304B\u306A\uFF1F";
+      default:
+        return "";
+    }
+  }
+  updateCompasses() {
+    if (this.screen !== "play" && this.screen !== "gallery" && this.screen !== "sandbox") return;
+    const dir = this.engine.getCameraViewDirection();
+    const azimuth = Math.atan2(dir.x, dir.z);
+    let label = "\u6B63\u9762";
+    if (dir.y > 0.85) label = "\u771F\u4E0A";
+    else {
+      const deg = (azimuth * 180 / Math.PI + 360) % 360;
+      if (deg < 45 || deg >= 315) label = "\u6B63\u9762";
+      else if (deg < 135) label = "\u53F3";
+      else if (deg < 225) label = "\u80CC\u9762";
+      else label = "\u5DE6";
+    }
+    document.querySelectorAll(".compass").forEach((el) => {
+      const arrow = el.querySelector(".compass-arrow");
+      const lbl = el.querySelector(".compass-label");
+      if (arrow) arrow.style.transform = `rotate(${-azimuth}rad)`;
+      if (lbl && lbl.textContent !== label) lbl.textContent = label;
+    });
+  }
+  updateTutorialBanner() {
+    const el = $("tutorial-banner");
+    if (this.save.data.tutorialSeen) {
+      el.classList.add("hidden");
+      return;
+    }
+    const buildLike = ["build", "mirror-build", "block-fit", "construction"].includes(this.activeMissionType);
+    el.innerHTML = buildLike ? '\u{1F446} \u30DE\u30B9\u3092\u30BF\u30C3\u30D7\u3067\u30AD\u30E5\u30FC\u30D6\u3092\u304A\u304F\u3088\u3002\u30C9\u30E9\u30C3\u30B0\u3067\u304F\u308B\u304F\u308B\u56DE\u305B\u308B\u3088\u3002<button class="btn-mini" id="btn-tutorial-ok">\u308F\u304B\u3063\u305F\uFF01</button>' : '\u{1F446} \u30C9\u30E9\u30C3\u30B0\u3067\u7ACB\u4F53\u3092\u304F\u308B\u304F\u308B\u56DE\u305B\u308B\u3088\u3002\u4E0B\u306E\u30DC\u30BF\u30F3\u3067\u300C\u4E0A\u30FB\u6B63\u9762\u30FB\u53F3\u30FB\u5DE6\u300D\u306B\u3082\u3067\u304D\u308B\u3088\u3002<button class="btn-mini" id="btn-tutorial-ok">\u308F\u304B\u3063\u305F\uFF01</button>';
+    el.classList.remove("hidden");
+    document.getElementById("btn-tutorial-ok")?.addEventListener("click", () => {
+      this.sound.playSfx("tap");
+      this.save.markTutorialSeen();
+      el.classList.add("hidden");
+    });
+  }
+  /** Staged hints: count -> base shape -> front shape -> full model info. */
+  showStagedHint() {
+    const q = this.question;
+    const buildLike = ["build", "mirror-build", "block-fit", "construction"].includes(this.activeMissionType);
+    if (!buildLike) {
+      this.showHint(q.hintText);
+      return;
+    }
+    const target = this.activeMissionType === "mirror-build" || this.activeMissionType === "block-fit" ? q.targetStructure ?? q.structure : q.structure;
+    this.hintStage = Math.min(4, this.hintStage + 1);
+    const hb = $("hint-banner");
+    hb.classList.remove("hidden");
+    const stage = this.hintStage;
+    if (stage === 1) {
+      hb.textContent = `\u{1F4A1} \u30D2\u30F3\u30C81/4\uFF1A\u30AD\u30E5\u30FC\u30D6\u306F \u305C\u3093\u3076\u3067 ${getTotalCubes(target)}\u3053 \u3064\u304B\u3046\u3088\u3002\u3044\u307E\u4F55\u3053\u7F6E\u3044\u305F\u304B\u306A\uFF1F`;
+    } else if (stage === 2) {
+      hb.innerHTML = `\u{1F4A1} \u30D2\u30F3\u30C82/4\uFF1A\u571F\u53F0\uFF081\u3060\u3093\u76EE\uFF09\u306F ${getLayerCubeCount(target, 1)}\u30DE\u30B9\u3002\u4E0A\u304B\u3089\u898B\u305F\u5F62\u306F\u3053\u308C\u3060\u3088\u3002`;
+      hb.appendChild(this.buildMiniGridEl(computeProjection(target, "top")));
+    } else if (stage === 3) {
+      hb.innerHTML = `\u{1F4A1} \u30D2\u30F3\u30C83/4\uFF1A\u6B63\u9762\u304B\u3089\u898B\u305F\u5F62\u306F\u3053\u308C\u3060\u3088\u3002\u3044\u3061\u3070\u3093\u9AD8\u3044\u3068\u3053\u308D\u306F ${getMaxHeight(target)}\u3060\u3093\u3002`;
+      hb.appendChild(this.buildMiniGridEl(computeProjection(target, "front")));
+    } else {
+      hb.innerHTML = "\u{1F4A1} \u30D2\u30F3\u30C84/4\uFF1A\u5B8C\u6210\u306E\u5F62\u3092\u3001\u4E0A\u30FB\u6B63\u9762\u30FB\u53F3\u304B\u3089\u898B\u305F\u56F3\u3060\u3088\u3002\u898B\u304F\u3089\u3079\u3066\u4ED5\u4E0A\u3052\u3088\u3046\uFF01";
+      const row = document.createElement("div");
+      row.className = "hint-views-row";
+      for (const [lbl, dir] of [["\u4E0A", "top"], ["\u6B63\u9762", "front"], ["\u53F3", "right"]]) {
+        const wrap = document.createElement("div");
+        wrap.className = "hint-view-cell";
+        const cap = document.createElement("div");
+        cap.textContent = lbl;
+        wrap.append(cap, this.buildMiniGridEl(computeProjection(target, dir)));
+        row.appendChild(wrap);
+      }
+      hb.appendChild(row);
+    }
+  }
+  skillIdForCurrentQuestion() {
+    const q = this.question;
+    if (this.activeMissionType === "count") {
+      if (q?.countMode === "hidden") return "hidden-count";
+      if (q?.countMode === "maxHeight" || q?.countMode === "tallestCols" || q?.countMode === "heightCol" || q?.countMode === "atLeast2")
+        return "height";
+      if (q?.countMode === "layer" || q?.countMode === "topLayer") return "layer";
+      return "count-all";
+    }
+    return this.activeMissionType;
   }
   showPlayNavianCheer(islandId, cheerText) {
     const box = $("play-navian-cheer");
@@ -7593,6 +7755,9 @@ var NavianCubeWorldApp = class {
         (b) => b.id
       )
     );
+    this.save.recordSkill(this.skillIdForCurrentQuestion());
+    this.save.markTutorialSeen();
+    $("tutorial-banner").classList.add("hidden");
     const { isNewNavian, prevPct, newPct } = this.save.recordMissionResult(
       this.activeIslandId,
       this.activeMissionId,
@@ -7997,6 +8162,35 @@ var NavianCubeWorldApp = class {
     summary.className = "record-row";
     summary.innerHTML = `<strong>\u305C\u3093\u305F\u3044\u306E \u5FA9\u5143\u7387</strong><strong>${this.save.getOverallRestorationPct()}%\uFF08\u2605 ${this.save.getTotalStars()}\uFF09</strong>`;
     box.appendChild(summary);
+    const skillHead = document.createElement("div");
+    skillHead.className = "record-skill-head";
+    skillHead.textContent = "\u{1F331} \u3067\u304D\u308B\u3088\u3046\u306B\u306A\u3063\u305F\u3053\u3068";
+    box.appendChild(skillHead);
+    const SKILLS = [
+      ["count-all", "\u30AD\u30E5\u30FC\u30D6\u306E\u6570\u3092\u6B63\u78BA\u306B\u6570\u3048\u3089\u308C\u305F"],
+      ["hidden-count", "\u304B\u304F\u308C\u305F\u30AD\u30E5\u30FC\u30D6\u3092\u63A8\u7406\u3067\u304D\u305F"],
+      ["height", "\u9AD8\u3055\uFF08\u3060\u3093\u6570\uFF09\u3092\u8003\u3048\u3089\u308C\u305F"],
+      ["layer", "\u6BB5\u3054\u3068\u306E\u30AD\u30E5\u30FC\u30D6\u6570\u3092\u6570\u3048\u3089\u308C\u305F"],
+      ["top-view", "\u4E0A\u30FB\u6B63\u9762\u30FB\u6A2A\u304B\u3089\u898B\u305F\u5F62\u304C\u5206\u304B\u3063\u305F"],
+      ["build", "\u304A\u3066\u307B\u3093\u3068\u540C\u3058\u7ACB\u4F53\u3092\u7D44\u307F\u7ACB\u3066\u3089\u308C\u305F"],
+      ["view-change", "\u7ACB\u4F53\u3092\u56DE\u3057\u3066\u540C\u3058\u898B\u3048\u65B9\u3092\u898B\u3064\u3051\u3089\u308C\u305F"],
+      ["find-difference", "2\u3064\u306E\u7ACB\u4F53\u306E\u3061\u304C\u3044\u3092\u898B\u3064\u3051\u3089\u308C\u305F"],
+      ["construction", "\u6761\u4EF6\u306B\u5408\u3046\u7ACB\u4F53\u3092\u81EA\u5206\u3067\u5EFA\u7BC9\u3067\u304D\u305F"],
+      ["mirror-build", "\u304B\u304C\u307F\u306E\u53CD\u5BFE\u5074\u306E\u5F62\u3092\u3064\u304F\u308C\u305F"],
+      ["block-fit", "\u7A7A\u3044\u305F\u5834\u6240\u306B\u3074\u3063\u305F\u308A\u306F\u3081\u3053\u3081\u305F"],
+      ["rotation-match", "\u56DE\u8EE2\u3055\u305B\u3066\u540C\u3058\u5F62\u3092\u898B\u3064\u3051\u3089\u308C\u305F"]
+    ];
+    for (const [id, label] of SKILLS) {
+      const rec = this.save.data.skills[id];
+      const row = document.createElement("div");
+      row.className = `record-row record-skill${rec ? " got" : ""}`;
+      row.innerHTML = rec ? `<span>\u2705 ${label}</span><span>${rec.count}\u56DE\uFF08\u306F\u3058\u3081\u3066 ${rec.firstAt}\uFF09</span>` : `<span>\u2B1C ${label}</span><span>\u307E\u3060</span>`;
+      box.appendChild(row);
+    }
+    const statHead = document.createElement("div");
+    statHead.className = "record-skill-head";
+    statHead.textContent = "\u{1F4CA} \u30DF\u30C3\u30B7\u30E7\u30F3\u3054\u3068\u306E \u304D\u308D\u304F";
+    box.appendChild(statHead);
     for (const mType of Object.keys(MISSION_META)) {
       const st = this.save.data.stats[mType];
       const rate = st.attempts > 0 ? Math.round(st.correct / st.attempts * 100) : 0;
@@ -8071,6 +8265,64 @@ var NavianCubeWorldApp = class {
       accentColor: this.galleryColor,
       keepCamera
     });
+    this.renderGalleryReflect();
+  }
+  structureStatsText(cubes, maxH, footprint) {
+    return `\u30AD\u30E5\u30FC\u30D6 ${cubes}\u3053 \uFF0F \u9AD8\u3055 ${maxH}\u3060\u3093 \uFF0F \u571F\u53F0 ${footprint}\u30DE\u30B9`;
+  }
+  workStats(w) {
+    const cols = /* @__PURE__ */ new Set();
+    let maxH = 0;
+    for (const c of w.cubes) {
+      cols.add(`${c.x},${c.y}`);
+      maxH = Math.max(maxH, c.z + 1);
+    }
+    return { cubes: w.cubes.length, maxH, footprint: cols.size };
+  }
+  renderGalleryReflect() {
+    const el = document.getElementById("gallery-reflect");
+    if (!el) return;
+    const b = this.galleryBuild;
+    const cubes = getTotalCubes(b);
+    if (cubes === 0) {
+      el.textContent = "\u30AD\u30E5\u30FC\u30D6\u3092\u304A\u304F\u3068\u3001\u6570\u30FB\u9AD8\u3055\u30FB\u5F62\u304C\u3053\u3053\u306B\u51FA\u308B\u3088\u3002";
+      return;
+    }
+    el.innerHTML = "";
+    const line = document.createElement("div");
+    line.textContent = this.structureStatsText(cubes, getMaxHeight(b), getLayerCubeCount(b, 1));
+    const cap = document.createElement("div");
+    cap.className = "reflect-cap";
+    cap.textContent = "\u4E0A\u304B\u3089\u898B\u305F\u5F62\uFF1A";
+    el.append(line, cap, this.buildMiniGridEl(computeProjection(b, "top")));
+  }
+  renderGalleryCompare() {
+    const el = document.getElementById("gallery-compare");
+    if (!el) return;
+    const works = this.compareWorkIds.map((id) => this.save.data.gallery.find((w) => w.id === id)).filter((w) => Boolean(w));
+    if (works.length < 2) {
+      el.classList.add("hidden");
+      el.innerHTML = works.length === 1 ? `\u304F\u3089\u3079\u308B\u4F5C\u54C1\u3092\u3082\u30461\u3064\u9078\u3093\u3067\u306D\uFF08\u3044\u307E\uFF1A${works[0].name}\uFF09` : "";
+      el.classList.toggle("hidden", works.length === 0);
+      return;
+    }
+    el.classList.remove("hidden");
+    el.innerHTML = "";
+    const head = document.createElement("div");
+    head.className = "reflect-cap";
+    head.textContent = "\u2696\uFE0F \u4F5C\u54C1\u304F\u3089\u3079";
+    el.appendChild(head);
+    for (const w of works) {
+      const st = this.workStats(w);
+      const row = document.createElement("div");
+      row.textContent = `${w.favorite ? "\u2B50" : "\u{1F9F1}"} ${w.name}\uFF1A${this.structureStatsText(st.cubes, st.maxH, st.footprint)}`;
+      el.appendChild(row);
+    }
+    const [a, b] = works.map((w) => this.workStats(w));
+    const diff = document.createElement("div");
+    diff.className = "reflect-cap";
+    diff.textContent = a.cubes === b.cubes ? "\u30AD\u30E5\u30FC\u30D6\u306E\u6570\u306F\u540C\u3058\u3060\u306D\uFF01\u9AD8\u3055\u3084\u571F\u53F0\u306F\u3069\u3046\u304B\u306A\uFF1F" : `\u30AD\u30E5\u30FC\u30D6\u306F\u300C${a.cubes > b.cubes ? works[0].name : works[1].name}\u300D\u304C ${Math.abs(a.cubes - b.cubes)}\u3053\u591A\u3044\u3088\u3002`;
+    el.appendChild(diff);
   }
   saveCurrentGalleryWork() {
     const input = $("gallery-name-input");
@@ -8093,12 +8345,14 @@ var NavianCubeWorldApp = class {
       this.sound.playSfx("hint");
       return;
     }
+    const prevWork = this.editingWorkId ? this.save.data.gallery.find((w) => w.id === this.editingWorkId) : void 0;
     const work = {
       id: this.editingWorkId ?? `work_${Date.now()}`,
       name,
       gridSize: this.gallerySize,
       cubes,
-      updatedAt: (/* @__PURE__ */ new Date()).toLocaleDateString("ja-JP")
+      updatedAt: (/* @__PURE__ */ new Date()).toLocaleDateString("ja-JP"),
+      favorite: prevWork?.favorite ?? false
     };
     this.editingWorkId = work.id;
     this.save.saveGalleryWork(work);
@@ -8119,27 +8373,63 @@ var NavianCubeWorldApp = class {
       list.appendChild(empty);
       return;
     }
-    for (const w of works) {
+    const sorted = [...works].sort((a, b) => Number(b.favorite ?? false) - Number(a.favorite ?? false));
+    for (const w of sorted) {
+      const st = this.workStats(w);
       const row = document.createElement("div");
       row.className = "saved-work-row";
-      row.innerHTML = `
-        <span>\u{1F9F1} ${w.name} (${w.cubes.length}\u3053)</span>
-        <div class="saved-work-actions">
-          <button class="btn-mini load">\u3072\u3089\u304F</button>
-          <button class="btn-mini del">\u3051\u3059</button>
-        </div>
-      `;
-      row.querySelector(".load").addEventListener("click", () => {
+      const info = document.createElement("div");
+      info.className = "saved-work-info";
+      const nameEl = document.createElement("div");
+      nameEl.textContent = `${w.favorite ? "\u2B50" : "\u{1F9F1}"} ${w.name}`;
+      const statEl = document.createElement("div");
+      statEl.className = "saved-work-stat";
+      statEl.textContent = this.structureStatsText(st.cubes, st.maxH, st.footprint);
+      info.append(nameEl, statEl);
+      const actions = document.createElement("div");
+      actions.className = "saved-work-actions";
+      const favBtn = document.createElement("button");
+      favBtn.className = `btn-mini fav${w.favorite ? " active" : ""}`;
+      favBtn.textContent = w.favorite ? "\u2B50" : "\u2606";
+      favBtn.setAttribute("aria-label", "\u304A\u304D\u306B\u3044\u308A");
+      favBtn.addEventListener("click", () => {
+        this.sound.playSfx("tap");
+        this.save.toggleGalleryFavorite(w.id);
+        this.renderSavedGalleryList();
+      });
+      const cmpBtn = document.createElement("button");
+      cmpBtn.className = `btn-mini cmp${this.compareWorkIds.includes(w.id) ? " active" : ""}`;
+      cmpBtn.textContent = "\u304F\u3089\u3079\u308B";
+      cmpBtn.addEventListener("click", () => {
+        this.sound.playSfx("tap");
+        if (this.compareWorkIds.includes(w.id)) {
+          this.compareWorkIds = this.compareWorkIds.filter((id) => id !== w.id);
+        } else {
+          this.compareWorkIds = [...this.compareWorkIds.slice(-1), w.id];
+        }
+        this.renderSavedGalleryList();
+      });
+      const loadBtn = document.createElement("button");
+      loadBtn.className = "btn-mini load";
+      loadBtn.textContent = "\u3072\u3089\u304F\u30FB\u76F4\u3059";
+      loadBtn.addEventListener("click", () => {
         this.sound.playSfx("tap");
         this.loadGalleryWork(w);
       });
-      row.querySelector(".del").addEventListener("click", () => {
+      const delBtn = document.createElement("button");
+      delBtn.className = "btn-mini del";
+      delBtn.textContent = "\u3051\u3059";
+      delBtn.addEventListener("click", () => {
         this.sound.playSfx("undo");
+        this.compareWorkIds = this.compareWorkIds.filter((id) => id !== w.id);
         this.save.deleteGalleryWork(w.id);
         this.renderSavedGalleryList();
       });
+      actions.append(favBtn, cmpBtn, loadBtn, delBtn);
+      row.append(info, actions);
       list.appendChild(row);
     }
+    this.renderGalleryCompare();
   }
   loadGalleryWork(w) {
     this.gallerySize = w.gridSize;
@@ -8277,6 +8567,10 @@ var NavianCubeWorldApp = class {
     );
     $("sandbox-cube-count").textContent = `\u{1F9F1} ${total} / ${cap}\u3053`;
     $("sandbox-save-status").textContent = total > 0 ? "\u{1F4BE} \u307B\u305E\u3093\u305A\u307F" : "\u{1F4BE} \u3058\u3069\u3046\u307B\u305E\u3093";
+    const reflectEl = document.getElementById("sandbox-reflect");
+    if (reflectEl) {
+      reflectEl.textContent = total === 0 ? "\u30AD\u30E5\u30FC\u30D6\u3092\u304A\u304F\u3068\u3001\u6570\u30FB\u9AD8\u3055\u30FB\u571F\u53F0\u306E\u5E83\u3055\u304C\u3053\u3053\u306B\u51FA\u308B\u3088\u3002" : this.structureStatsText(total, getMaxHeight(this.sandboxBuild), getLayerCubeCount(this.sandboxBuild, 1));
+    }
   }
   persistSandboxAndRefresh(keepCamera) {
     const data = this.serializeSandboxBuild();

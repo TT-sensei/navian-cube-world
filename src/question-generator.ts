@@ -369,16 +369,16 @@ function buildNumberChoices(correct: number): number[] {
 
 /** MISSION 01: キューブカウント (8 distinct counting angles!) */
 function genCountQuestion(level: number): GeneratedQuestion {
-  type CountMode = 'total' | 'visible' | 'hidden' | 'layer' | 'heightCol' | 'tallestCols' | 'topLayer' | 'atLeast2';
+  type CountMode = 'total' | 'visible' | 'hidden' | 'layer' | 'heightCol' | 'tallestCols' | 'topLayer' | 'atLeast2' | 'maxHeight';
   const modes: CountMode[] =
     level === 1
       ? ['total', 'layer', 'heightCol', 'topLayer']
       : level === 2
-        ? ['total', 'layer', 'heightCol', 'tallestCols', 'topLayer', 'atLeast2']
-        : ['total', 'visible', 'hidden', 'layer', 'heightCol', 'tallestCols', 'topLayer', 'atLeast2'];
+        ? ['total', 'hidden', 'layer', 'heightCol', 'tallestCols', 'topLayer', 'atLeast2', 'maxHeight']
+        : ['total', 'visible', 'hidden', 'hidden', 'layer', 'heightCol', 'tallestCols', 'topLayer', 'atLeast2', 'maxHeight'];
 
   let mode = pickAvoiding(modes, 'count-mode');
-  const askHidden = mode === 'hidden' || (level >= 3 && Math.random() < 0.35);
+  const askHidden = mode === 'hidden' || (level >= 2 && Math.random() < 0.4);
   const { structure: s } = generateValidStructure(level, {
     missionKey: 'count',
     requireHidden: askHidden,
@@ -422,6 +422,10 @@ function genCountQuestion(level: number): GeneratedQuestion {
     correctNumber = getColumnsAtLeastHeight(s, minH);
     promptText = `高さが ${minH}だん以上 つまれている場所は いくつあるかな？`;
     hintText = `1だんだけの場所はのぞいて、${minH}だん以上に積み上がっているマスを数えよう！`;
+  } else if (mode === 'maxHeight') {
+    correctNumber = maxH;
+    promptText = 'この立体は、いちばん高いところで 何だん あるかな？';
+    hintText = '横から見てみよう。いちばん高い柱を、下から上まで数えてみよう！';
   } else {
     const targetH = randInt(1, maxH);
     correctNumber = getExactHeightColumnCount(s, targetH);
@@ -436,6 +440,7 @@ function genCountQuestion(level: number): GeneratedQuestion {
     hintText,
     structure: s,
     correctNumber,
+    countMode: mode,
     numberChoices: buildNumberChoices(correctNumber),
   };
 }

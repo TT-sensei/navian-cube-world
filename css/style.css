@@ -2025,3 +2025,33 @@ button:active {
 }
 
 .island-chip-sandbox .island-chip-name { font-size: 13px; }
+
+/* ===== 改善追加: 方位表示・チュートリアル・振り返り・記録 ===== */
+.play-viewport-spacer { position: relative; }
+.compass {
+  position: absolute; top: 10px; right: 12px; z-index: 5;
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,.92); border: 2px solid #bcd8f5; border-radius: 999px;
+  padding: 6px 14px; font-weight: 800; color: #24507e; font-size: 17px;
+  box-shadow: 0 2px 8px rgba(36,80,126,.18); pointer-events: none;
+}
+.compass-arrow { display: inline-block; color: #f59e0b; font-size: 19px; transition: transform .15s linear; }
+.tutorial-banner {
+  background: #fff7db; border: 2px solid #f6c844; border-radius: 14px;
+  padding: 10px 14px; font-size: 17px; font-weight: 700; color: #6b5510; line-height: 1.5;
+}
+.tutorial-banner .btn-mini { margin-left: 8px; }
+.hint-views-row { display: flex; gap: 18px; margin-top: 8px; }
+.hint-view-cell { text-align: center; font-weight: 800; }
+#hint-banner .mini-grid { margin-top: 8px; }
+.reflect-box {
+  background: #f2f8ff; border: 2px solid #cfe6fb; border-radius: 14px;
+  padding: 10px 14px; font-size: 16px; font-weight: 700; color: #24507e; line-height: 1.6;
+}
+.reflect-cap { font-size: 14px; color: #5b7ea6; margin-top: 4px; }
+.saved-work-info { display: flex; flex-direction: column; }
+.saved-work-stat { font-size: 13px; color: #5b7ea6; font-weight: 700; }
+.btn-mini.active { background: #ffd54f; border-color: #f59e0b; color: #6b4e00; }
+.record-skill-head { font-weight: 900; font-size: 19px; color: #24507e; margin: 14px 0 6px; }
+.record-skill { opacity: .75; }
+.record-skill.got { opacity: 1; background: #eef9ee; border-radius: 10px; }

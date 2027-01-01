@@ -126,6 +126,7 @@
           </div>
 
           <div class="play-viewport-spacer" id="play-viewport-spacer">
+            <div class="compass" aria-label="いまの向き"><span class="compass-arrow">▲</span><span class="compass-label">正面</span></div>
             <div id="play-floating-badge" class="floating-badge hidden"></div>
             <div id="play-navian-cheer" class="play-navian-cheer hidden" aria-live="polite">
               <img id="play-navian-cheer-avatar" src="assets/navian/fire.png" alt="ナビアン" class="play-navian-cheer-avatar">
@@ -139,7 +140,7 @@
             <button class="btn-view" data-view="right"><span class="v-ico">▶</span><span class="v-lbl">右</span></button>
             <button class="btn-view" data-view="left"><span class="v-ico">◀</span><span class="v-lbl">左</span></button>
             <button class="btn-view" data-view="back"><span class="v-ico">↺</span><span class="v-lbl">背面</span></button>
-            <button class="btn-view" data-view="reset"><span class="v-ico">⟲</span><span class="v-lbl">リセット</span></button>
+            <button class="btn-view" data-view="reset"><span class="v-ico">⟲</span><span class="v-lbl">さいしょの向き</span></button>
             <button class="btn-view" data-view="zoomIn"><span class="v-ico">＋</span><span class="v-lbl">拡大</span></button>
             <button class="btn-view" data-view="zoomOut"><span class="v-ico">－</span><span class="v-lbl">縮小</span></button>
           </div>
@@ -151,6 +152,7 @@
             <div class="question-tag" id="question-tag">MISSION 01</div>
             <div class="question-text" id="question-text">キューブは ぜんぶで なんこ？</div>
           </div>
+          <div id="tutorial-banner" class="tutorial-banner hidden"></div>
           <div id="hint-banner" class="hint-banner hidden"></div>
           <div id="answer-area" class="answer-area"></div>
         </aside>
@@ -175,14 +177,14 @@
             </div>
           </div>
 
-          <div class="play-viewport-spacer"></div>
+          <div class="play-viewport-spacer"><div class="compass" aria-label="いまの向き"><span class="compass-arrow">▲</span><span class="compass-label">正面</span></div></div>
 
           <div class="play-bottom-controls" id="gallery-view-bar">
             <button class="btn-view" data-view="top"><span class="v-ico">⬇</span><span class="v-lbl">上</span></button>
             <button class="btn-view" data-view="front"><span class="v-ico">▣</span><span class="v-lbl">正面</span></button>
             <button class="btn-view" data-view="right"><span class="v-ico">▶</span><span class="v-lbl">右</span></button>
             <button class="btn-view" data-view="left"><span class="v-ico">◀</span><span class="v-lbl">左</span></button>
-            <button class="btn-view" data-view="reset"><span class="v-ico">⟲</span><span class="v-lbl">リセット</span></button>
+            <button class="btn-view" data-view="reset"><span class="v-ico">⟲</span><span class="v-lbl">さいしょの向き</span></button>
             <button class="btn-view" data-view="zoomIn"><span class="v-ico">＋</span><span class="v-lbl">拡大</span></button>
             <button class="btn-view" data-view="zoomOut"><span class="v-ico">－</span><span class="v-lbl">縮小</span></button>
           </div>
@@ -207,6 +209,11 @@
             <input id="gallery-name-input" class="name-input" type="text" maxlength="16" placeholder="ぼくの おしろ">
             <div class="preset-names" id="gallery-preset-names"></div>
             <button id="btn-gal-save" class="btn-primary btn-full">💾 さくひんを ほぞん</button>
+          </div>
+          <div class="gallery-section">
+            <div class="section-label">🔍 さくひんを ふりかえろう</div>
+            <div id="gallery-reflect" class="reflect-box"></div>
+            <div id="gallery-compare" class="reflect-box hidden"></div>
           </div>
           <div class="gallery-section gallery-saved-section">
             <div class="section-label">ほぞんした さくひん (<span id="gallery-count">0</span>)</div>
@@ -236,6 +243,7 @@
           </div>
 
           <div class="play-viewport-spacer">
+            <div class="compass" aria-label="いまの向き"><span class="compass-arrow">▲</span><span class="compass-label">正面</span></div>
             <div class="floating-badge sandbox-floating-badge">✨ タップでおく・つむ ／ ドラッグでくるくる回転</div>
           </div>
 
@@ -245,7 +253,7 @@
             <button class="btn-view" data-view="right"><span class="v-ico">▶</span><span class="v-lbl">右</span></button>
             <button class="btn-view" data-view="left"><span class="v-ico">◀</span><span class="v-lbl">左</span></button>
             <button class="btn-view" data-view="back"><span class="v-ico">↺</span><span class="v-lbl">背面</span></button>
-            <button class="btn-view" data-view="reset"><span class="v-ico">⟲</span><span class="v-lbl">リセット</span></button>
+            <button class="btn-view" data-view="reset"><span class="v-ico">⟲</span><span class="v-lbl">さいしょの向き</span></button>
             <button class="btn-view" data-view="zoomIn"><span class="v-ico">＋</span><span class="v-lbl">拡大</span></button>
             <button class="btn-view" data-view="zoomOut"><span class="v-ico">－</span><span class="v-lbl">縮小</span></button>
           </div>
@@ -278,6 +286,10 @@
               <button id="btn-sb-undo" class="btn-tool">↩ もどす</button>
               <button id="btn-sb-clear" class="btn-tool">🗑 ぜんぶけす</button>
             </div>
+          </div>
+          <div class="gallery-section">
+            <div class="section-label">🔍 しまを ふりかえろう</div>
+            <div id="sandbox-reflect" class="reflect-box"></div>
           </div>
           <div id="sandbox-tip-card" class="sandbox-tip-card">
             🏝️ ミッションをクリアすると、ひかるブロックや使える箱の数が増えていくよ！

@@ -8,3 +8,7 @@
 - 外部CDN・外部APIなし。three.js 0.186.1 は `vendor/` に同梱。記録はlocalStorageのみ。
 - ビルド：`esbuild src/main.ts --bundle --format=esm --external:three --external:three/addons/* --outfile=dist/bundle.js`
 - ローカル確認：このフォルダで `python3 -m http.server` を起動して index.html を開く。
+- 改善（外部レビュー反映）：隠れたキューブ・高さの問題充実、自由建築の振り返り（数・高さ・土台・上から見た形）、
+  最初のミッションの操作ガイド、方位表示と「さいしょの向き」ボタン、建築ミッションの段階的ヒント（数→土台→正面→三方向図）、
+  間違い方に応じた短い振り返り、作品ギャラリー（お気に入り・再編集・2作品比較）、
+  学習記録「できるようになったこと」。学年の目安表示はなし。

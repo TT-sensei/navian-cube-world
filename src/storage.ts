@@ -65,6 +65,8 @@ export function createDefaultSave(): SaveData {
       'rotation-match': { attempts: 0, correct: 0 },
     },
     stamps: createDefaultStampBook(),
+    skills: {},
+    tutorialSeen: false,
     settings: {
       bgmEnabled: true,
       sfxEnabled: true,
@@ -196,6 +198,18 @@ function hydrateSave(raw: unknown): SaveData {
     ? r.gallery.slice(0, 24).filter((w) => w && typeof w.id === 'string' && Array.isArray(w.cubes))
     : [];
 
+  const skills: Record<string, { count: number; firstAt: string }> = {};
+  if (r.skills && typeof r.skills === 'object') {
+    for (const [k, v] of Object.entries(r.skills)) {
+      if (v && typeof v === 'object' && Number.isFinite(v.count)) {
+        skills[k] = {
+          count: Math.max(0, Math.floor(v.count)),
+          firstAt: typeof v.firstAt === 'string' ? v.firstAt : '',
+        };
+      }
+    }
+  }
+
   return {
     version: SCHEMA_VERSION,
     clearedMissions,
@@ -204,6 +218,8 @@ function hydrateSave(raw: unknown): SaveData {
     sandbox: hydrateSandbox(r.sandbox),
     stats,
     stamps: hydrateStampBook(r.stamps),
+    skills,
+    tutorialSeen: Boolean(r.tutorialSeen),
     settings: {
       bgmEnabled: r.settings?.bgmEnabled ?? true,
       sfxEnabled: r.settings?.sfxEnabled ?? true,
@@ -432,6 +448,31 @@ export class SaveManager {
       if (this.data.gallery.length > 24) this.data.gallery.pop();
     }
     void this.persist();
+  }
+
+  recordSkill(skillId: string): void {
+    const cur = this.data.skills[skillId];
+    if (cur) {
+      cur.count += 1;
+    } else {
+      this.data.skills[skillId] = { count: 1, firstAt: formatTodayDate() };
+    }
+    void this.persist();
+  }
+
+  markTutorialSeen(): void {
+    if (!this.data.tutorialSeen) {
+      this.data.tutorialSeen = true;
+      void this.persist();
+    }
+  }
+
+  toggleGalleryFavorite(id: string): void {
+    const w = this.data.gallery.find((g) => g.id === id);
+    if (w) {
+      w.favorite = !w.favorite;
+      void this.persist();
+    }
   }
 
   deleteGalleryWork(id: string): void {
