@@ -84,6 +84,7 @@ class NavianCubeWorldApp {
   private selectedRotationCandidate = 0;
   private isExploded = false;
   private hintStage = 0;
+  private viewLocked = false;
   private compareWorkIds: string[] = [];
 
   // Celebration & island restoration staging
@@ -575,6 +576,7 @@ class NavianCubeWorldApp {
 
   private showScreen(next: ScreenMode): void {
     this.screen = next;
+    if (next !== 'play') this.setViewLock(false);
     if (this.clearModalTimeout !== null) {
       window.clearTimeout(this.clearModalTimeout);
       this.clearModalTimeout = null;
@@ -801,6 +803,7 @@ class NavianCubeWorldApp {
     this.question = generateQuestion(this.activeMissionType, this.activeLevel);
     this.mistakesOnCurrent = 0;
     this.hintStage = 0;
+    this.setViewLock(true);
     this.updateTutorialBanner();
     this.isExploded = false;
     this.buildEraseMode = false;
@@ -1724,6 +1727,7 @@ class NavianCubeWorldApp {
   }
 
   private handleWrongAttempt(hint: string): void {
+    this.setViewLock(false);
     this.mistakesOnCurrent += 1;
     this.save.recordMissionResult(this.activeIslandId, this.activeMissionId, this.activeMissionType, false);
     this.sound.playSfx('hint');
@@ -1766,6 +1770,23 @@ class NavianCubeWorldApp {
     }
   }
 
+  /** View lock: while thinking, only view-preset buttons change the angle.
+      After answering (or late hints), free drag rotation is released. */
+  private setViewLock(locked: boolean): void {
+    this.viewLocked = locked;
+    this.engine.setRotateLocked(locked);
+    const badge = document.getElementById('view-lock-badge');
+    if (badge) {
+      badge.textContent = locked
+        ? '🔒 きまった向きから見てるよ'
+        : '🔓 まわして たしかめよう！';
+      badge.classList.toggle('unlocked', !locked);
+    }
+    document.querySelectorAll<HTMLElement>('#screen-play .compass').forEach((el) => {
+      el.classList.toggle('locked', locked);
+    });
+  }
+
   private updateCompasses(): void {
     if (this.screen !== 'play' && this.screen !== 'gallery' && this.screen !== 'sandbox') return;
     const dir = this.engine.getCameraViewDirection();
@@ -1795,8 +1816,8 @@ class NavianCubeWorldApp {
     }
     const buildLike = ['build', 'mirror-build', 'block-fit', 'construction'].includes(this.activeMissionType);
     el.innerHTML = buildLike
-      ? '👆 マスをタップでキューブをおくよ。ドラッグでくるくる回せるよ。<button class="btn-mini" id="btn-tutorial-ok">わかった！</button>'
-      : '👆 ドラッグで立体をくるくる回せるよ。下のボタンで「上・正面・右・左」にもできるよ。<button class="btn-mini" id="btn-tutorial-ok">わかった！</button>';
+      ? '👆 マスをタップでキューブをおくよ。向きは下のボタンで変えられるよ。<button class="btn-mini" id="btn-tutorial-ok">わかった！</button>'
+      : '👆 向きは下のボタンで変えられるよ。「上・正面・右・左・背面」を試してみよう。<button class="btn-mini" id="btn-tutorial-ok">わかった！</button>';
     el.classList.remove('hidden');
     document.getElementById('btn-tutorial-ok')?.addEventListener('click', () => {
       this.sound.playSfx('tap');
@@ -1818,6 +1839,7 @@ class NavianCubeWorldApp {
         ? q.targetStructure ?? q.structure
         : q.structure;
     this.hintStage = Math.min(4, this.hintStage + 1);
+    if (this.hintStage >= 3) this.setViewLock(false);
     const hb = $('hint-banner');
     hb.classList.remove('hidden');
     const stage = this.hintStage;
@@ -1827,7 +1849,7 @@ class NavianCubeWorldApp {
       hb.innerHTML = `💡 ヒント2/4：土台（1だん目）は ${getLayerCubeCount(target, 1)}マス。上から見た形はこれだよ。`;
       hb.appendChild(this.buildMiniGridEl(computeProjection(target, 'top')));
     } else if (stage === 3) {
-      hb.innerHTML = `💡 ヒント3/4：正面から見た形はこれだよ。いちばん高いところは ${getMaxHeight(target)}だん。`;
+      hb.innerHTML = `💡 ヒント3/4：正面から見た形はこれだよ。いちばん高いところは ${getMaxHeight(target)}だん。まわして たしかめてもいいよ！`;
       hb.appendChild(this.buildMiniGridEl(computeProjection(target, 'front')));
     } else {
       hb.innerHTML = '💡 ヒント4/4：完成の形を、上・正面・右から見た図だよ。見くらべて仕上げよう！';
@@ -1925,6 +1947,7 @@ class NavianCubeWorldApp {
   }
 
   private handleCorrectAnswer(allowExplode: boolean): void {
+    this.setViewLock(false);
     const isl = getIslandById(this.activeIslandId);
     const stars = this.mistakesOnCurrent === 0 ? 3 : this.mistakesOnCurrent === 1 ? 2 : 1;
 

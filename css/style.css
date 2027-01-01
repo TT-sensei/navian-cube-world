@@ -131,7 +131,6 @@ body.modal-open .overlay-screen {
   font-size: clamp(28px, 5vw, 44px);
   letter-spacing: 1.5px;
   color: #b45309;
-  text-shadow: 0 4px 0 #c96c14, 0 8px 18px rgba(0, 0, 0, 0.45);
   line-height: 1.1;
 }
 
@@ -140,7 +139,6 @@ body.modal-open .overlay-screen {
   font-size: clamp(18px, 3vw, 24px);
   font-weight: 800;
   color: #1d2b44;
-  text-shadow: none;
 }
 
 .title-sub {
@@ -945,7 +943,6 @@ button:active {
   font-size: 34px;
   color: #b45309;
   letter-spacing: 6px;
-  text-shadow: 0 3px 12px rgba(255, 190, 46, 0.8), 0 0 20px rgba(255, 224, 102, 0.5);
   display: inline-block;
 }
 .clear-stars.pop {
@@ -961,7 +958,6 @@ button:active {
   font-size: 15px;
   font-weight: 800;
   color: #92400e;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
   margin-bottom: 10px;
   animation: cheerPopIn 0.45s cubic-bezier(0.22, 1.35, 0.36, 1);
 }
@@ -1065,7 +1061,6 @@ button:active {
   font-size: 18px;
   font-weight: 800;
   color: #b45309;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
   white-space: nowrap;
 }
 
@@ -1120,11 +1115,9 @@ button:active {
   font-weight: 800;
   color: #b45309;
   line-height: 1.3;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 .world-restore-banner.is-upgrade .world-restore-headline {
   color: #92400e;
-  text-shadow: 0 0 12px rgba(255, 224, 102, 0.75), 0 2px 6px rgba(0, 0, 0, 0.55);
 }
 .world-restore-cheer {
   font-size: 13px;
@@ -1367,7 +1360,6 @@ button:active {
   font-size: 13px;
   font-weight: 800;
   color: #92400e;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
   margin-bottom: 10px;
   line-height: 1.4;
 }
@@ -1463,7 +1455,6 @@ button:active {
   font-size: 13px;
   font-weight: 800;
   color: #92400e;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
   margin-bottom: 10px;
   line-height: 1.4;
 }
@@ -2055,3 +2046,13 @@ button:active {
 .record-skill-head { font-weight: 900; font-size: 19px; color: #24507e; margin: 14px 0 6px; }
 .record-skill { opacity: .75; }
 .record-skill.got { opacity: 1; background: #eef9ee; border-radius: 10px; }
+
+/* ===== 視点ロック表示 ===== */
+.view-lock-badge {
+  position: absolute; top: 10px; left: 12px; z-index: 5;
+  background: rgba(255,255,255,.94); border: 2px solid #f6c844; border-radius: 999px;
+  padding: 6px 14px; font-weight: 800; color: #6b5510; font-size: 15px;
+  pointer-events: none; white-space: nowrap;
+}
+.view-lock-badge.unlocked { border-color: #7ed491; color: #1e6b34; }
+.compass.locked { border-color: #f6c844; }

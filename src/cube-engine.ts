@@ -1379,6 +1379,15 @@ export class CubeEngine {
     this.lerpCameraTo(this.controls.target.clone().add(offset), this.controls.target.clone());
   }
 
+  /** Locks/unlocks free drag rotation (view preset buttons still work). */
+  setRotateLocked(locked: boolean): void {
+    this.controls.enableRotate = !locked;
+  }
+
+  isRotateLocked(): boolean {
+    return !this.controls.enableRotate;
+  }
+
   /** Returns normalized vector pointing from target toward camera */
   getCameraViewDirection(): THREE.Vector3 {
     return this.camera.position.clone().sub(this.controls.target).normalize();

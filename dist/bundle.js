@@ -3160,6 +3160,13 @@ var CubeEngine = class {
     offset.setLength(len);
     this.lerpCameraTo(this.controls.target.clone().add(offset), this.controls.target.clone());
   }
+  /** Locks/unlocks free drag rotation (view preset buttons still work). */
+  setRotateLocked(locked) {
+    this.controls.enableRotate = !locked;
+  }
+  isRotateLocked() {
+    return !this.controls.enableRotate;
+  }
   /** Returns normalized vector pointing from target toward camera */
   getCameraViewDirection() {
     return this.camera.position.clone().sub(this.controls.target).normalize();
@@ -6083,6 +6090,7 @@ var NavianCubeWorldApp = class {
   selectedRotationCandidate = 0;
   isExploded = false;
   hintStage = 0;
+  viewLocked = false;
   compareWorkIds = [];
   // Celebration & island restoration staging
   pendingIslandCelebration = null;
@@ -6535,6 +6543,7 @@ var NavianCubeWorldApp = class {
   }
   showScreen(next) {
     this.screen = next;
+    if (next !== "play") this.setViewLock(false);
     if (this.clearModalTimeout !== null) {
       window.clearTimeout(this.clearModalTimeout);
       this.clearModalTimeout = null;
@@ -6733,6 +6742,7 @@ var NavianCubeWorldApp = class {
     this.question = generateQuestion(this.activeMissionType, this.activeLevel);
     this.mistakesOnCurrent = 0;
     this.hintStage = 0;
+    this.setViewLock(true);
     this.updateTutorialBanner();
     this.isExploded = false;
     this.buildEraseMode = false;
@@ -7563,6 +7573,7 @@ var NavianCubeWorldApp = class {
     }
   }
   handleWrongAttempt(hint) {
+    this.setViewLock(false);
     this.mistakesOnCurrent += 1;
     this.save.recordMissionResult(this.activeIslandId, this.activeMissionId, this.activeMissionType, false);
     this.sound.playSfx("hint");
@@ -7601,6 +7612,20 @@ var NavianCubeWorldApp = class {
         return "";
     }
   }
+  /** View lock: while thinking, only view-preset buttons change the angle.
+      After answering (or late hints), free drag rotation is released. */
+  setViewLock(locked) {
+    this.viewLocked = locked;
+    this.engine.setRotateLocked(locked);
+    const badge = document.getElementById("view-lock-badge");
+    if (badge) {
+      badge.textContent = locked ? "\u{1F512} \u304D\u307E\u3063\u305F\u5411\u304D\u304B\u3089\u898B\u3066\u308B\u3088" : "\u{1F513} \u307E\u308F\u3057\u3066 \u305F\u3057\u304B\u3081\u3088\u3046\uFF01";
+      badge.classList.toggle("unlocked", !locked);
+    }
+    document.querySelectorAll("#screen-play .compass").forEach((el) => {
+      el.classList.toggle("locked", locked);
+    });
+  }
   updateCompasses() {
     if (this.screen !== "play" && this.screen !== "gallery" && this.screen !== "sandbox") return;
     const dir = this.engine.getCameraViewDirection();
@@ -7628,7 +7653,7 @@ var NavianCubeWorldApp = class {
       return;
     }
     const buildLike = ["build", "mirror-build", "block-fit", "construction"].includes(this.activeMissionType);
-    el.innerHTML = buildLike ? '\u{1F446} \u30DE\u30B9\u3092\u30BF\u30C3\u30D7\u3067\u30AD\u30E5\u30FC\u30D6\u3092\u304A\u304F\u3088\u3002\u30C9\u30E9\u30C3\u30B0\u3067\u304F\u308B\u304F\u308B\u56DE\u305B\u308B\u3088\u3002<button class="btn-mini" id="btn-tutorial-ok">\u308F\u304B\u3063\u305F\uFF01</button>' : '\u{1F446} \u30C9\u30E9\u30C3\u30B0\u3067\u7ACB\u4F53\u3092\u304F\u308B\u304F\u308B\u56DE\u305B\u308B\u3088\u3002\u4E0B\u306E\u30DC\u30BF\u30F3\u3067\u300C\u4E0A\u30FB\u6B63\u9762\u30FB\u53F3\u30FB\u5DE6\u300D\u306B\u3082\u3067\u304D\u308B\u3088\u3002<button class="btn-mini" id="btn-tutorial-ok">\u308F\u304B\u3063\u305F\uFF01</button>';
+    el.innerHTML = buildLike ? '\u{1F446} \u30DE\u30B9\u3092\u30BF\u30C3\u30D7\u3067\u30AD\u30E5\u30FC\u30D6\u3092\u304A\u304F\u3088\u3002\u5411\u304D\u306F\u4E0B\u306E\u30DC\u30BF\u30F3\u3067\u5909\u3048\u3089\u308C\u308B\u3088\u3002<button class="btn-mini" id="btn-tutorial-ok">\u308F\u304B\u3063\u305F\uFF01</button>' : '\u{1F446} \u5411\u304D\u306F\u4E0B\u306E\u30DC\u30BF\u30F3\u3067\u5909\u3048\u3089\u308C\u308B\u3088\u3002\u300C\u4E0A\u30FB\u6B63\u9762\u30FB\u53F3\u30FB\u5DE6\u30FB\u80CC\u9762\u300D\u3092\u8A66\u3057\u3066\u307F\u3088\u3046\u3002<button class="btn-mini" id="btn-tutorial-ok">\u308F\u304B\u3063\u305F\uFF01</button>';
     el.classList.remove("hidden");
     document.getElementById("btn-tutorial-ok")?.addEventListener("click", () => {
       this.sound.playSfx("tap");
@@ -7646,6 +7671,7 @@ var NavianCubeWorldApp = class {
     }
     const target = this.activeMissionType === "mirror-build" || this.activeMissionType === "block-fit" ? q.targetStructure ?? q.structure : q.structure;
     this.hintStage = Math.min(4, this.hintStage + 1);
+    if (this.hintStage >= 3) this.setViewLock(false);
     const hb = $("hint-banner");
     hb.classList.remove("hidden");
     const stage = this.hintStage;
@@ -7655,7 +7681,7 @@ var NavianCubeWorldApp = class {
       hb.innerHTML = `\u{1F4A1} \u30D2\u30F3\u30C82/4\uFF1A\u571F\u53F0\uFF081\u3060\u3093\u76EE\uFF09\u306F ${getLayerCubeCount(target, 1)}\u30DE\u30B9\u3002\u4E0A\u304B\u3089\u898B\u305F\u5F62\u306F\u3053\u308C\u3060\u3088\u3002`;
       hb.appendChild(this.buildMiniGridEl(computeProjection(target, "top")));
     } else if (stage === 3) {
-      hb.innerHTML = `\u{1F4A1} \u30D2\u30F3\u30C83/4\uFF1A\u6B63\u9762\u304B\u3089\u898B\u305F\u5F62\u306F\u3053\u308C\u3060\u3088\u3002\u3044\u3061\u3070\u3093\u9AD8\u3044\u3068\u3053\u308D\u306F ${getMaxHeight(target)}\u3060\u3093\u3002`;
+      hb.innerHTML = `\u{1F4A1} \u30D2\u30F3\u30C83/4\uFF1A\u6B63\u9762\u304B\u3089\u898B\u305F\u5F62\u306F\u3053\u308C\u3060\u3088\u3002\u3044\u3061\u3070\u3093\u9AD8\u3044\u3068\u3053\u308D\u306F ${getMaxHeight(target)}\u3060\u3093\u3002\u307E\u308F\u3057\u3066 \u305F\u3057\u304B\u3081\u3066\u3082\u3044\u3044\u3088\uFF01`;
       hb.appendChild(this.buildMiniGridEl(computeProjection(target, "front")));
     } else {
       hb.innerHTML = "\u{1F4A1} \u30D2\u30F3\u30C84/4\uFF1A\u5B8C\u6210\u306E\u5F62\u3092\u3001\u4E0A\u30FB\u6B63\u9762\u30FB\u53F3\u304B\u3089\u898B\u305F\u56F3\u3060\u3088\u3002\u898B\u304F\u3089\u3079\u3066\u4ED5\u4E0A\u3052\u3088\u3046\uFF01";
@@ -7743,6 +7769,7 @@ var NavianCubeWorldApp = class {
     banner.classList.remove("is-upgrade", "is-grand");
   }
   handleCorrectAnswer(allowExplode) {
+    this.setViewLock(false);
     const isl = getIslandById(this.activeIslandId);
     const stars = this.mistakesOnCurrent === 0 ? 3 : this.mistakesOnCurrent === 1 ? 2 : 1;
     const prevCleared = this.save.getTotalClearedCount();
