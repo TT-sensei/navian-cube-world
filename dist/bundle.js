@@ -6091,6 +6091,9 @@ var NavianCubeWorldApp = class {
   isExploded = false;
   hintStage = 0;
   viewLocked = false;
+  /** True while free rotation is released only for review (wrong answer / late
+      hint). Starting a retry re-locks the view. */
+  viewReviewUnlocked = false;
   compareWorkIds = [];
   // Celebration & island restoration staging
   pendingIslandCelebration = null;
@@ -6313,6 +6316,18 @@ var NavianCubeWorldApp = class {
     window.game.state.stampsUnseen = this.save.getStampBadgeCount();
   }
   bindUI() {
+    $("answer-area").addEventListener(
+      "click",
+      (ev) => {
+        if (this.screen !== "play" || !this.viewReviewUnlocked) return;
+        const target = ev.target;
+        if (!target.closest("button")) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        this.beginRetry();
+      },
+      true
+    );
     $("btn-start").addEventListener("click", () => {
       this.sound.unlockAndStartBgm();
       this.sound.playSfx("restore");
@@ -6857,6 +6872,24 @@ var NavianCubeWorldApp = class {
     const hb = $("hint-banner");
     hb.textContent = `\u{1F4A1} ${text}`;
     hb.classList.remove("hidden");
+    if (this.viewReviewUnlocked) this.appendRetryButton(hb);
+  }
+  /** Button shown while rotation is released for review; pressing it starts
+      the retry and re-locks the view (hint stage is kept). */
+  appendRetryButton(hb) {
+    hb.querySelector(".btn-retry-lock")?.remove();
+    const btn = document.createElement("button");
+    btn.className = "btn-retry-lock";
+    btn.textContent = "\u{1F512} \u3082\u3046\u3044\u3061\u3069 \u304B\u3093\u304C\u3048\u308B";
+    btn.addEventListener("click", () => this.beginRetry());
+    hb.appendChild(btn);
+  }
+  /** Starts a retry: re-lock free rotation (view buttons still work). */
+  beginRetry() {
+    if (!this.viewReviewUnlocked) return;
+    this.sound.playSfx("tap");
+    this.setViewLock(true);
+    $("hint-banner").querySelector(".btn-retry-lock")?.remove();
   }
   // ===== MISSION 01: キューブカウント =====
   renderCountAnswerArea() {
@@ -7507,6 +7540,10 @@ var NavianCubeWorldApp = class {
       return;
     }
     if (this.screen !== "play" || !this.question) return;
+    if (this.viewReviewUnlocked) {
+      this.beginRetry();
+      return;
+    }
     if (this.activeMissionType === "find-difference") {
       const isDiff = this.question.diffCells?.some((d) => d.x === x && d.y === y) ?? false;
       const alreadyFound = this.foundDiffs.some((d) => d.x === x && d.y === y);
@@ -7573,7 +7610,7 @@ var NavianCubeWorldApp = class {
     }
   }
   handleWrongAttempt(hint) {
-    this.setViewLock(false);
+    this.setViewLock(false, true);
     this.mistakesOnCurrent += 1;
     this.save.recordMissionResult(this.activeIslandId, this.activeMissionId, this.activeMissionType, false);
     this.sound.playSfx("hint");
@@ -7613,9 +7650,11 @@ var NavianCubeWorldApp = class {
     }
   }
   /** View lock: while thinking, only view-preset buttons change the angle.
-      After answering (or late hints), free drag rotation is released. */
-  setViewLock(locked) {
+      After answering (or late hints), free drag rotation is released.
+      reviewUnlock marks a release that ends when the retry starts. */
+  setViewLock(locked, reviewUnlock = false) {
     this.viewLocked = locked;
+    this.viewReviewUnlocked = !locked && reviewUnlock;
     this.engine.setRotateLocked(locked);
     const badge = document.getElementById("view-lock-badge");
     if (badge) {
@@ -7671,7 +7710,7 @@ var NavianCubeWorldApp = class {
     }
     const target = this.activeMissionType === "mirror-build" || this.activeMissionType === "block-fit" ? q.targetStructure ?? q.structure : q.structure;
     this.hintStage = Math.min(4, this.hintStage + 1);
-    if (this.hintStage >= 3) this.setViewLock(false);
+    if (this.hintStage >= 3) this.setViewLock(false, true);
     const hb = $("hint-banner");
     hb.classList.remove("hidden");
     const stage = this.hintStage;
@@ -7697,6 +7736,7 @@ var NavianCubeWorldApp = class {
       }
       hb.appendChild(row);
     }
+    if (this.viewReviewUnlocked) this.appendRetryButton(hb);
   }
   skillIdForCurrentQuestion() {
     const q = this.question;

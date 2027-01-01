@@ -2056,3 +2056,9 @@ button:active {
 }
 .view-lock-badge.unlocked { border-color: #7ed491; color: #1e6b34; }
 .compass.locked { border-color: #f6c844; }
+.btn-retry-lock {
+  display: block; margin-top: 10px; min-height: 52px; padding: 10px 20px;
+  background: #ffd54f; border: 3px solid #f59e0b; border-radius: 999px;
+  font-size: 18px; font-weight: 900; color: #6b4e00; cursor: pointer;
+}
+.btn-retry-lock:active { transform: scale(.97); }

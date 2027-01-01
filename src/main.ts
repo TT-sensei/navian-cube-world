@@ -85,6 +85,9 @@ class NavianCubeWorldApp {
   private isExploded = false;
   private hintStage = 0;
   private viewLocked = false;
+  /** True while free rotation is released only for review (wrong answer / late
+      hint). Starting a retry re-locks the view. */
+  private viewReviewUnlocked = false;
   private compareWorkIds: string[] = [];
 
   // Celebration & island restoration staging
@@ -324,6 +327,23 @@ class NavianCubeWorldApp {
   }
 
   private bindUI(): void {
+    // Retry re-lock: while free rotation is released for review (after a
+    // wrong answer or a late hint), the first tap on an answer-area control
+    // only re-locks the view instead of answering/placing. The next tap
+    // works normally under the lock.
+    $('answer-area').addEventListener(
+      'click',
+      (ev) => {
+        if (this.screen !== 'play' || !this.viewReviewUnlocked) return;
+        const target = ev.target as HTMLElement;
+        if (!target.closest('button')) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        this.beginRetry();
+      },
+      true,
+    );
+
     // Title start button
     $('btn-start').addEventListener('click', () => {
       this.sound.unlockAndStartBgm();
@@ -922,6 +942,26 @@ class NavianCubeWorldApp {
     const hb = $('hint-banner');
     hb.textContent = `💡 ${text}`;
     hb.classList.remove('hidden');
+    if (this.viewReviewUnlocked) this.appendRetryButton(hb);
+  }
+
+  /** Button shown while rotation is released for review; pressing it starts
+      the retry and re-locks the view (hint stage is kept). */
+  private appendRetryButton(hb: HTMLElement): void {
+    hb.querySelector('.btn-retry-lock')?.remove();
+    const btn = document.createElement('button');
+    btn.className = 'btn-retry-lock';
+    btn.textContent = '🔒 もういちど かんがえる';
+    btn.addEventListener('click', () => this.beginRetry());
+    hb.appendChild(btn);
+  }
+
+  /** Starts a retry: re-lock free rotation (view buttons still work). */
+  private beginRetry(): void {
+    if (!this.viewReviewUnlocked) return;
+    this.sound.playSfx('tap');
+    this.setViewLock(true);
+    $('hint-banner').querySelector('.btn-retry-lock')?.remove();
   }
 
   // ===== MISSION 01: キューブカウント =====
@@ -1653,6 +1693,12 @@ class NavianCubeWorldApp {
 
     if (this.screen !== 'play' || !this.question) return;
 
+    // First placement/answer tap during review-unlock only re-locks.
+    if (this.viewReviewUnlocked) {
+      this.beginRetry();
+      return;
+    }
+
     if (this.activeMissionType === 'find-difference') {
       const isDiff = this.question.diffCells?.some((d) => d.x === x && d.y === y) ?? false;
       const alreadyFound = this.foundDiffs.some((d) => d.x === x && d.y === y);
@@ -1727,7 +1773,7 @@ class NavianCubeWorldApp {
   }
 
   private handleWrongAttempt(hint: string): void {
-    this.setViewLock(false);
+    this.setViewLock(false, true);
     this.mistakesOnCurrent += 1;
     this.save.recordMissionResult(this.activeIslandId, this.activeMissionId, this.activeMissionType, false);
     this.sound.playSfx('hint');
@@ -1771,9 +1817,11 @@ class NavianCubeWorldApp {
   }
 
   /** View lock: while thinking, only view-preset buttons change the angle.
-      After answering (or late hints), free drag rotation is released. */
-  private setViewLock(locked: boolean): void {
+      After answering (or late hints), free drag rotation is released.
+      reviewUnlock marks a release that ends when the retry starts. */
+  private setViewLock(locked: boolean, reviewUnlock = false): void {
     this.viewLocked = locked;
+    this.viewReviewUnlocked = !locked && reviewUnlock;
     this.engine.setRotateLocked(locked);
     const badge = document.getElementById('view-lock-badge');
     if (badge) {
@@ -1839,7 +1887,7 @@ class NavianCubeWorldApp {
         ? q.targetStructure ?? q.structure
         : q.structure;
     this.hintStage = Math.min(4, this.hintStage + 1);
-    if (this.hintStage >= 3) this.setViewLock(false);
+    if (this.hintStage >= 3) this.setViewLock(false, true);
     const hb = $('hint-banner');
     hb.classList.remove('hidden');
     const stage = this.hintStage;
@@ -1865,6 +1913,7 @@ class NavianCubeWorldApp {
       }
       hb.appendChild(row);
     }
+    if (this.viewReviewUnlocked) this.appendRetryButton(hb);
   }
 
   private skillIdForCurrentQuestion(): string {
